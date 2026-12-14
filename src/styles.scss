@@ -1,4 +1,10 @@
-$ink:#152f33;
+@use 'table/tokens' as t;
+$ink:t.$ink;
+body:has(.gathering){background:radial-gradient(ellipse at top,t.$felt,#081f21);min-height:100vh}
+main.gathering{width:min(94%,64rem);color:t.$cream;padding:1rem 0 2rem}
+.gathering header{border-color:t.$gold;margin-bottom:clamp(12px,3vw,2rem)}
+.gathering aside{color:t.$ink}
+.gathering fieldset{min-inline-size:0;width:100%}
 body{margin:0;background:#f6eedb;color:$ink;font:1.05rem/1.5 system-ui}
 main{width:min(90%,38rem);margin:auto;padding:2rem 0 5rem}
 header,section{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;border-bottom:1px solid;padding:.75rem 0}

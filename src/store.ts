@@ -3,8 +3,8 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 import { firstValueFrom } from 'rxjs';
 
-export interface Guest { id:string; nickname:string }
-interface Room { id:string; version:number; hostId:string; code:string; gameId:string|null; members:(Guest & {ready:boolean})[] }
+export interface Guest { id:string; nickname:string; avatar?:string|null }
+export interface Room { status:number; canStart:boolean; id:string; version:number; hostId:string; code:string; gameId:string|null; members:(Guest & {ready:boolean})[] }
 export interface Board {
   id:string; version:number; round:number; phase:string; president:string; candidate:string|null;
   government:{chancellorId:string}|null; election:{ja:number;nein:number}|null;
@@ -60,6 +60,10 @@ export class Store {
       if(status===409) await this.sync();
       if(status===401){ this.clear(); this.me.set(undefined); }
       if(!status || status>=500) this.pending=work;
+      if(e instanceof HttpErrorResponse && e.error?.error==='InvalidOrLockedAvatar'){
+        this.error.set('Photo rejected. Choose a valid image or reload to resume with your saved portrait.');
+        return;
+      }
       this.error.set(status===409?'The table changed. Refresh and choose again.':
         e instanceof HttpErrorResponse && e.error?.error || 'Request failed. Check your connection or access.');
     } finally { this.busy.set(false); }
@@ -75,14 +79,25 @@ export class Store {
       await this.refresh();
     });
   }
-  login(nickname:string){
-    return this.run(async()=>this.me.set(await this.post<Guest>('/api/session',{nickname})));
+  thumbnail(id:string){return this.api+'/api/session/avatar/'+id}
+  login(nickname:string,portrait='0',file?:File){
+    return this.run(async()=>{
+      let guest=await this.post<Guest>('/api/session',{nickname,portrait:Number(portrait)});
+      if(file && guest.avatar?.length!==32){
+        guest=await this.post<Guest>('/api/session/avatar',file);
+      }
+      this.me.set(guest);
+    });
   }
   lobby(action:string, fields:object={}, code=this.code){
     const path='/api/rooms'+(action==='create'?'':'/'+encodeURIComponent(code)+'/'+action);
     const body={commandId:crypto.randomUUID(),version:this.room()?.version,...fields};
     return this.run(async()=>{
-      const reply=await this.post<{code:string}>(path,body);
+      const reply=await this.post<{code:string}>(path,body).catch(e=>{
+        if(action==='join' && e instanceof HttpErrorResponse && e.error?.error==='AlreadyMember')
+          return {code};
+        throw e;
+      });
       if(action==='leave') this.clear();
       else if(!this.code) await this.enter(reply.code);
       else await this.refresh();

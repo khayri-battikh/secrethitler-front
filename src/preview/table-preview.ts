@@ -1,7 +1,7 @@
 import {Component,computed,signal} from '@angular/core';
 import {GameTableComponent} from '../table/game-table';
 import {TableBoard} from '../table/layout';
-import {portrait} from './portraits';
+import {portrait} from '../lobby/portraits';
 
 @Component({
  selector:'sh-app',
