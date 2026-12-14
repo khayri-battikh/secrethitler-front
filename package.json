@@ -4,7 +4,7 @@
   "scripts": {
     "build": "ng build",
     "test": "ng test --watch=false",
-    "start": "ng serve --ssl"
+    "start": "node scripts/serve.mjs"
   },
   "dependencies": {
     "@angular/common": "^22.0.0",
