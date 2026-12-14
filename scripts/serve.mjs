@@ -19,7 +19,8 @@ try {
   dotnet(['--export-path', cert, '--format', 'PEM', '--no-password']);
   const result = spawnSync(process.execPath, [
     'node_modules/@angular/cli/bin/ng.js', 'serve', '--ssl',
-    '--ssl-cert', cert, '--ssl-key', key, '--host', 'localhost'
+    '--ssl-cert', cert, '--ssl-key', key, '--host', 'localhost',
+    ...(process.argv.includes('--simulator') ? ['--configuration','simulator','--port','4300'] : [])
   ], { stdio: 'inherit' });
   if (result.error) throw result.error;
   process.exitCode = result.status ?? 1;

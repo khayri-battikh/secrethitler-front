@@ -11,7 +11,7 @@ export interface Board {
   liberal:number; fascist:number; failures:number; seats:{id:string;name:string;alive:boolean}[];
   outcome:string|null; reason:string|null
 }
-interface PrivateView {
+export interface PrivateView {
   board:Board; role:string; knowledge:Record<string,string>; investigations:Record<string,string>;
   hand:string[]; peek:string[]; actions:string[]; targets:string[]
 }
