@@ -25,6 +25,7 @@
           },
           "configurations": {
             "development": {
+              "browser": "src/main.development.ts",
               "optimization": false,
               "sourceMap": true
             }
@@ -33,7 +34,7 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": {
-            "buildTarget": "play:build"
+            "buildTarget": "play:build:development"
           }
         },
         "test": {

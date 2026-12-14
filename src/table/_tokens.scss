@@ -1,0 +1,30 @@
+$cream:#fff4d8;
+$paper:#f1dfb8;
+$ink:#152f33;
+$teal:#103837;
+$felt:#145441;
+$gold:#d8b472;
+$blue:#255679;
+$red:#963b32;
+$title: Georgia, 'Times New Roman', serif;
+$text: system-ui, sans-serif;
+$gap: .75rem;
+$radius: .55rem;
+$shadow: 0 6px 16px #001c1a55;
+$compact: 700px;
+@mixin label {
+  font: 750 .72rem/1.3 $text;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+@mixin control {
+  margin:0; border: 1px solid $gold; border-radius: $radius;
+  font:600 .92rem/1.2 $text; text-transform:none;
+  background:$teal; color:$cream; padding:.55rem .8rem; min-height:44px;
+  &:enabled:hover, &[aria-pressed=true] {background:$paper;color:$ink}
+  &:disabled {opacity:.65;cursor:default}
+  &:focus-visible {outline:3px solid white;box-shadow:0 0 0 6px $ink}
+}
+@media (prefers-reduced-motion:reduce) {
+  :host * {transition:none;animation:none}
+}

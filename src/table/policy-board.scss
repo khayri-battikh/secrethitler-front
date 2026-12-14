@@ -1,0 +1,26 @@
+@use 'tokens' as t;
+:host{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(52%,520px);
+background:linear-gradient(115deg,t.$cream,t.$paper);border:4px double #a88747;border-radius:t.$radius;
+padding:clamp(7px,1.3vw,18px);box-sizing:border-box;box-shadow:t.$shadow;color:t.$ink}
+.phase{text-align:center;font:700 clamp(14px,1.6vw,22px) t.$title;overflow-wrap:anywhere}
+.track{color:t.$blue;margin:.6rem 0}
+.red{color:t.$red}
+.heading,.foot{display:flex;justify-content:space-between;align-items:center}
+.heading{@include t.label;margin-bottom:4px}
+.cards{display:flex;gap:4px}
+.cards span{flex:1;display:grid;place-items:center;height:clamp(32px,4vw,54px);border:1px solid currentColor;
+border-radius:4px;font:700 clamp(16px,2vw,25px) t.$title;background:#ffffff48}
+.cards .filled{background:t.$blue;color:white}
+.red .filled{background:t.$red}
+.foot{font:650 clamp(11px,1.2vw,14px) t.$text;border-top:1px solid #97754580;padding-top:6px}
+i{display:inline-block;width:8px;height:8px;margin-left:3px;border-radius:50%;border:1px solid t.$ink}
+.full{background:t.$red}
+@media(max-width:t.$compact){
+ :host{width:56%;padding:5px}
+ .cards{gap:2px}
+ .cards span{height:28px}
+ .foot{font-size:10px;gap:3px;text-align:center}
+ i{width:5px;height:5px;margin-left:1px}
+ .heading{font-size:10px}
+ .track{margin:.35rem 0}
+}
