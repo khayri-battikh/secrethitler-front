@@ -1,3 +1,4 @@
+@if(tv){<sh-tv/>}@else{
 <main>
 <header><strong>ASSEMBLY</strong> <span>Secret Hitler</span>
 @if(s.room()){<button (click)="s.reconnect()">{{s.connection()}} · Refresh</button>}</header>
@@ -63,4 +64,10 @@
  <ol>@for(p of b.seats;track p.id){<li>{{p.name}} {{p.alive?'':' · Eliminated'}}</li>}</ol>
  @if(b.outcome){<button (click)="s.clear()">Return home</button>}
 }
-</fieldset></main>
+@if(s.host() && s.board()){
+ <details><summary>Pair a TV</summary>
+ <p>Open this site with #tv on a separate screen. Enter the room code and display key.</p>
+ <button (click)="s.display('issue')">New key</button><button (click)="s.display('revoke')">Revoke</button>
+ @if(s.displayToken()){<p>{{s.displayToken()}}</p><button (click)="s.displayToken.set('')">Hide key</button>}
+ </details>}
+</fieldset></main>}

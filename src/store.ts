@@ -65,6 +65,16 @@ export class Store {
     } finally { this.busy.set(false); }
   }
   retry(){ return this.run(this.pending ?? (()=>this.refresh())); }
+  displayToken=signal('');
+  display(operation:'issue'|'revoke'){
+    const path='/api/rooms/'+this.code+'/screen/'+operation;
+    const body={commandId:crypto.randomUUID(),version:this.room()?.version};
+    return this.run(async()=>{
+      const reply=await this.post<{token:string|null}>(path,body);
+      this.displayToken.set(reply.token??'');
+      await this.refresh();
+    });
+  }
   login(nickname:string){
     return this.run(async()=>this.me.set(await this.post<Guest>('/api/session',{nickname})));
   }
@@ -85,7 +95,7 @@ export class Store {
     return this.run(async()=>{ await this.post(path,body); await this.refresh(); });
   }
   clear(){
-    this.code=''; this.subscribed=''; this.pending=undefined; this.reveal.set(false);
+    this.displayToken.set(''); this.code=''; this.subscribed=''; this.pending=undefined; this.reveal.set(false);
     this.room.set(undefined); this.game.set(undefined); sessionStorage.removeItem('room');
     const old=this.hub; this.hub=undefined; void old?.stop(); this.connection.set('Offline');
   }

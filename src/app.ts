@@ -1,8 +1,10 @@
 import {Component,inject} from '@angular/core';
+import {Tv} from './tv';
 import {Store} from './store';
 
-@Component({selector:'sh-app',templateUrl:'./app.html'})
+@Component({imports:[Tv],selector:'sh-app',templateUrl:'./app.html'})
 export class App {
   s=inject(Store);
-  ngOnInit(){void this.s.init();}
+  tv=location.hash==='#tv';
+  ngOnInit(){if(!this.tv)void this.s.init();}
 }
