@@ -13,9 +13,11 @@ i{background:#92edb7;width:14px;height:14px;border:2px solid t.$ink}
 .off{background:#703b32}
 b{background:t.$ink;left:8%;right:8%;bottom:28%;padding:2px}
 .frame:has(b) img{filter:grayscale(1)}
-button .frame{outline:2px dashed #fff1bd;outline-offset:4px}
-button:hover .frame,button[aria-pressed=true] .frame{outline:4px solid white}
+button.target .frame{outline:2px dashed #fff1bd;outline-offset:4px}
+button.target:hover .frame,button[aria-pressed=true] .frame{outline:4px solid white}
 button[aria-pressed=true] .name{background:t.$gold;color:t.$ink;text-shadow:none;border-radius:8px}
+button:not(.target):enabled:hover .frame{box-shadow:0 0 0 3px white}
+button:has(.frame b) .frame{opacity:.72}
 button:focus-visible{outline:3px solid white}
 @media(max-width:t.$compact){
  :host{width:16%}

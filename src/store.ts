@@ -4,7 +4,7 @@ import { HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signal
 import { firstValueFrom } from 'rxjs';
 
 export interface Guest { id:string; nickname:string; avatar?:string|null }
-export interface Room { status:number; canStart:boolean; id:string; version:number; hostId:string; code:string; gameId:string|null; members:(Guest & {ready:boolean})[] }
+export interface Room { presenceVersion?:number; status:number; canStart:boolean; id:string; version:number; hostId:string; code:string; gameId:string|null; members:(Guest & {ready:boolean;connected?:boolean})[] }
 export interface Board {
   id:string; version:number; round:number; phase:string; president:string; candidate:string|null;
   government:{chancellorId:string}|null; election:{ja:number;nein:number}|null;
@@ -26,6 +26,8 @@ export class Store {
   private hub?:HubConnection;
   private code='';
   private subscribed='';
+  private query=0;
+  private applied=0;
   private pending?:()=>Promise<void>;
   me=signal<Guest|undefined>(undefined);
   room=signal<Room|undefined>(undefined);
@@ -58,13 +60,16 @@ export class Store {
     catch(e){
       const status=e instanceof HttpErrorResponse?e.status:0;
       if(status===409) await this.sync();
+      if(status===403) await this.refresh().catch(()=>{});
       if(status===401){ this.clear(); this.me.set(undefined); }
       if(!status || status>=500) this.pending=work;
       if(e instanceof HttpErrorResponse && e.error?.error==='InvalidOrLockedAvatar'){
         this.error.set('Photo rejected. Choose a valid image or reload to resume with your saved portrait.');
         return;
       }
-      this.error.set(status===409?'The table changed. Refresh and choose again.':
+      this.error.set(status===401?'Session expired. Enter a nickname to continue.':
+        status===403?'You no longer have permission for this action.':
+        status===409?'The table changed. Refresh and choose again.':
         e instanceof HttpErrorResponse && e.error?.error || 'Request failed. Check your connection or access.');
     } finally { this.busy.set(false); }
   }
@@ -104,6 +109,7 @@ export class Store {
     });
   }
   move(action:string,fields:object={}){
+    if(this.busy() || !this.game()?.actions.includes(action))return Promise.resolve();
     const {round,version}=this.board()!;
     const path='/api/rooms/'+this.code+'/game/'+action;
     const body={commandId:crypto.randomUUID(),round,version,...fields};
@@ -123,8 +129,12 @@ export class Store {
     const hub=new HubConnectionBuilder().withUrl(this.api+'/live',{withCredentials:true})
       .configureLogging(LogLevel.None).withAutomaticReconnect().build();
     this.hub=hub;
+    hub.on('PresenceChanged',(id:string,v:number)=>{
+      const room=this.room();
+      if(hub===this.hub && room?.id===id && v>(room.presenceVersion??0)) void this.sync();
+    });
     hub.on('Changed',(id:string,v:number)=>{
-      if(newer(id,v,this.room(),this.board())) void this.sync();
+      if(hub===this.hub && newer(id,v,this.room(),this.board())) void this.sync();
     });
     hub.onreconnecting(()=>{this.subscribed='';this.connection.set('Reconnecting');});
     hub.onreconnected(()=>void this.sync());
@@ -134,18 +144,23 @@ export class Store {
   }
   async sync(){
     try{await this.refresh();this.connection.set('Live');}
-    catch{this.error.set('Refresh failed. Check access and retry.');}
+    catch(e){this.error.set(e instanceof HttpErrorResponse && e.status===401?'Session expired. Sign in again.':
+      e instanceof HttpErrorResponse && e.status===403?'Room access denied.':'Refresh failed. Check your connection and retry.');}
   }
   async refresh():Promise<void>{
     const code=this.code;
     if(!code) return;
     if(!/^[A-Z2-9]{10}$/.test(code)){this.clear();return;}
+    const request=++this.query;
     const path=this.api+'/api/rooms/'+code;
     const get=<T>(path:string)=>firstValueFrom(this.http.get<T>(path,{withCredentials:true}));
     try{
       const room=await get<Room>(path);
       if(code!==this.code || room.version<(this.room()?.version??-1)) return;
-      this.room.set(room);
+      if(request>=this.applied || room.version>(this.room()?.version??-1)){
+        this.room.set(room);
+        this.applied=Math.max(this.applied,request);
+      }
       const key=room.gameId??room.id;
       if(this.hub?.state==='Connected' && this.subscribed!==key){
         await this.hub.invoke('Subscribe',code);
@@ -158,7 +173,10 @@ export class Store {
         if(code===this.code && view.board.version>=(this.board()?.version??-1)) this.game.set(view);
       }
     } catch(e){
-      if(code===this.code && e instanceof HttpErrorResponse && [401,403].includes(e.status)) this.clear();
+      if(code===this.code && e instanceof HttpErrorResponse && [401,403].includes(e.status)){
+        this.clear();
+        if(e.status===401)this.me.set(undefined);
+      }
       throw e;
     }
   }

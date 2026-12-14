@@ -1,4 +1,4 @@
-import {Component,input,output,computed} from '@angular/core';
+import {Component,input,output,computed,signal} from '@angular/core';
 import {NgTemplateOutlet} from '@angular/common';
 import type {Seat} from './layout';
 
@@ -8,7 +8,9 @@ import type {Seat} from './layout';
   template:`
     <ng-template #portrait>
       <span class="frame">
-        @if(player().portrait; as src){<img [src]="src" alt="">}
+        @if(player().portrait && failed()!==player().portrait){
+          <img [src]="player().portrait" crossorigin="use-credentials" (error)="failed.set(player().portrait)" alt="">
+        }
         @else {<span>{{initials()}}</span>}
         @if(player().connected!==undefined){
           <i [class.off]="!player().connected" [attr.title]="player().connected?'Connected':'Disconnected'">
@@ -20,9 +22,11 @@ import type {Seat} from './layout';
       <span class="name">{{player().name}}</span>
       <span class="badge">{{badges()}}</span>
     </ng-template>
-    @if(eligible() && player().alive){
-      <button [attr.aria-label]="label()" [attr.title]="label()" [attr.aria-pressed]="selected()"
-        (click)="choose.emit(player().id)"><ng-container *ngTemplateOutlet="portrait"/></button>
+    @if((eligible() && player().alive) || profiles()){
+      <button [class.target]="eligible() && player().alive" [disabled]="pending() && !current()"
+        [attr.aria-label]="(current()?'Private briefing':eligible()?'Select':'Public profile')+' · '+label()"
+        [attr.title]="label()" [attr.aria-pressed]="eligible()?selected():null"
+        (click)="activate()"><ng-container *ngTemplateOutlet="portrait"/></button>
     } @else {
       <div role="img" [attr.aria-label]="label()" [attr.title]="label()"><ng-container *ngTemplateOutlet="portrait"/></div>
     }
@@ -37,6 +41,14 @@ export class PlayerSeat {
   eligible=input(false);
   selected=input(false);
   choose=output<string>();
+  profile=output<string>();
+  profiles=input(false);
+  pending=input(false);
+  failed=signal<string|undefined>(undefined);
+  activate(){
+    if(this.eligible() && this.player().alive && !this.current())this.choose.emit(this.player().id);
+    else if(this.profiles())this.profile.emit(this.player().id);
+  }
   initials=computed(()=>this.player().name.trim().split(/\s+/).slice(0,2).map(n=>Array.from(n)[0]).join('').toUpperCase());
   badges=computed(()=>[this.current()?'You':'',this.host()?'Host':'',this.office()].filter(Boolean).join(' · '));
   label=computed(()=>[this.player().name,this.badges(),!this.player().alive?'Eliminated':'',

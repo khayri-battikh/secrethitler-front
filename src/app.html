@@ -1,48 +1,14 @@
 @if(tv){<sh-tv/>}@else{
-<main [class.gathering]="!s.board()">
+<main [class.gathering]="!s.board()" [class.playing]="!!s.board()">
 <header><strong>ASSEMBLY</strong> <span>Secret Hitler</span>
 @if(s.room()){<button (click)="s.reconnect()">{{s.connection()}} · Refresh</button>}</header>
 @if(s.error()){<aside role="alert">{{s.error()}} <button (click)="s.retry()">Retry</button></aside>}
 @if(s.busy()){<div role="status">Synchronizing…</div>}
 <fieldset [disabled]="s.busy()">
 @if(!s.me()){<sh-entry/>}@else if(!s.board()){<sh-lobby/>}
-@if(s.board(); as b){
- <small>Round {{b.round}} · {{s.room()?.code}}</small>
- <h2 aria-live="polite">{{b.outcome || b.phase}}</h2>
- @if(b.reason){<p>{{b.reason}}</p>}
- <article>
- Liberal · {{b.liberal}} / 5 <meter min="0" max="5" [value]="b.liberal" aria-label="Liberal policies"></meter>
- Fascist · {{b.fascist}} / 6 <meter class="red" min="0" max="6" [value]="b.fascist" aria-label="Fascist policies"></meter>
- Election tracker · {{b.failures}} / 3
- @if(b.election){<p>Last result · {{b.election.ja}} Ja / {{b.election.nein}} Nein</p>}
- </article>
- <p>President · {{s.name(b.president)}}<br>
- {{b.candidate?'Nominee':'Last Chancellor'}} · {{s.name(b.candidate||b.government?.chancellorId)}}</p>
- @if(s.game();as g){
- <button (click)="s.reveal.set(!s.reveal())">{{s.reveal()?'Hide':'Show'}} private briefing</button>
- @if(s.reveal()){
- <section><h3>{{g.role}}</h3>
- @if(b.outcome){<p>{{(g.role==='Liberal')===(b.outcome==='LiberalVictory')?'You won':'You lost'}}</p>}
- @for(p of b.seats;track p.id){
- @if(g.knowledge[p.id]){<p>{{p.name}} · {{g.knowledge[p.id]}}</p>}
- @if(g.investigations[p.id]){<p>{{p.name}} · {{g.investigations[p.id]}} party</p>}}
- @if(g.peek.length){<p>At peek · {{g.peek.join(' → ')}}</p>}</section>}
- @for(a of g.actions;track a){
- @switch(a){
- @case('vote'){<button class="primary" (click)="s.move(a,{yes:true})">Ja</button><button (click)="s.move(a,{yes:false})">Nein</button>}
- @case('respond'){<button (click)="s.move(a,{yes:true})">Accept veto</button><button (click)="s.move(a,{yes:false})">Reject veto</button>}
- @case('peek'){<button (click)="s.move(a);s.reveal.set(true)">Peek at next policies</button>}
- @case('veto'){<button (click)="s.move(a)">Request veto</button>}
- @default{
- @for(id of g.targets;track id){<button class="primary" (click)="s.move(a,{target:id})">{{a}} · {{s.name(id)}}</button>}
- @for(card of g.hand;track $index){<button class="primary" (click)="s.move(a,{index:$index})">{{a}} · {{card}} #{{$index+1}}</button>}
- }
- }
- } @empty { @if(!b.outcome){<p>Waiting for other players…</p>} }
- }
- <ol>@for(p of b.seats;track p.id){<li>{{p.name}} {{p.alive?'':' · Eliminated'}}</li>}</ol>
- @if(b.outcome){<button (click)="s.clear()">Return home</button>}
-}
+</fieldset>
+@if(s.board()){<sh-gameplay/>}
+<fieldset [disabled]="s.busy()">
 @if(s.host() && s.board()){
  <details><summary>Pair a TV</summary>
  <p>Open this site with #tv on a separate screen. Enter the room code and display key.</p>

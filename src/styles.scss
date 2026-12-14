@@ -1,5 +1,13 @@
 @use 'table/tokens' as t;
 $ink:t.$ink;
+body:has(.playing){background:radial-gradient(ellipse at center,t.$teal,#081f21);min-height:100vh}
+main.playing{width:min(94%,1180px);padding:1rem 0 2rem;color:t.$cream;overflow-wrap:anywhere}
+.playing header{border-color:t.$gold;margin-bottom:.6rem}
+.playing fieldset{margin-top:1rem;width:100%;min-inline-size:0}
+.playing summary{cursor:pointer;padding:1rem 0}
+.playing aside{color:t.$ink}
+.playing button:focus-visible{outline-color:t.$gold}
+@media(max-width:500px){.playing header{font-size:.9rem;gap:.4rem}.playing header button{font-size:.8rem;margin:0 0 0 auto;padding:.45rem}}
 body:has(.gathering){background:radial-gradient(ellipse at top,t.$felt,#081f21);min-height:100vh}
 main.gathering{width:min(94%,64rem);color:t.$cream;padding:1rem 0 2rem}
 .gathering header{border-color:t.$gold;margin-bottom:clamp(12px,3vw,2rem)}

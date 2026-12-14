@@ -1,0 +1,85 @@
+@let b=board();
+@let g=game();
+@let busy=s.busy();
+<div class="strip">
+  <span>Table · {{s.room()?.code}}</span>
+  @if(b.election){<span>Last election · {{b.election.ja}} Ja / {{b.election.nein}} Nein</span>}
+  <button (click)="open(viewer())">Private briefing</button>
+  @if(hasReport()){<button (click)="report.set(true)">Private reports</button>}
+</div>
+<sh-game-table [board]="table()" [viewer]="viewer()" [host]="s.room()?.hostId"
+  [profiles]="true" [pending]="busy" [targets]="targets()" [selected]="target()"
+  (profile)="open($event)" (choose)="select($event)">
+  <div class="decision">
+    @if(b.outcome){
+      <button (click)="result.set(true)">View result</button>
+    }@else if(action()){
+      <h2>{{labels[action()]}}</h2>
+      @if(target();as id){
+        <div class="row"><sh-avatar [name]="s.name(id)" [avatar]="focused()?.avatar"/>
+          <strong>{{s.name(id)}}</strong>
+          <button [class.danger]="action()==='execute'" [disabled]="busy" (click)="confirmTarget()">
+            Confirm · {{labels[action()]}}
+          </button>
+          <button [disabled]="busy" (click)="target.set('')">Cancel</button>
+        </div>
+      }@else{<p>Select a highlighted portrait or choose a seat below.</p>}
+    }@else if(g.actions.includes('vote')){
+      <h2>Elect {{s.name(b.president)}} and {{s.name(b.candidate)}}?</h2>
+      <div class="row">
+        <button class="ballot" [disabled]="busy" (click)="s.move('vote',{yes:true})">Ja</button>
+        <button class="ballot danger" [disabled]="busy" (click)="s.move('vote',{yes:false})">Nein</button>
+      </div>
+    }@else if(g.actions.includes('discard') || g.actions.includes('enact')){
+      @let discard=g.actions.includes('discard');
+      <h2>Private hand · {{discard?'Discard one':'Enact one'}}</h2>
+      <div class="row">
+        @for(policy of g.hand;track $index){
+          <sh-policy [policy]="policy" [index]="$index" [selected]="card()===$index"
+            [disabled]="busy" (choose)="card.set($event)"/>
+        }
+      </div>
+      <button [disabled]="busy || !g.hand[card()]" (click)="s.move(discard?'discard':'enact',{index:card()})">
+        Confirm {{discard?'discard':'enactment'}}
+      </button>
+      @if(g.actions.includes('veto')){<button [disabled]="busy" (click)="s.move('veto')">Request veto</button>}
+    }@else if(g.actions.includes('respond')){
+      <h2>Chancellor requests a veto</h2>
+      <button [disabled]="busy" (click)="s.move('respond',{yes:true})">Accept veto</button>
+      <button [disabled]="busy" (click)="s.move('respond',{yes:false})">Reject veto</button>
+    }@else if(g.actions.includes('peek')){
+      <button [disabled]="busy" (click)="peek()">Peek at next policies</button>
+    }@else{
+      <p aria-live="polite">{{waiting()}}</p>
+    }
+  </div>
+</sh-game-table>
+@if(result() || profile() || s.reveal() || report()){
+  <sh-overlay (dismiss)="close()">
+    @if(result()){
+      <small>Final result</small>
+      <h2 id="dialog-title">{{b.outcome==='LiberalVictory'?'Liberal victory':'Fascist victory'}}</h2>
+      <p>{{b.reason}} · {{(g.role==='Liberal')===(b.outcome==='LiberalVictory')?'You won':'You lost'}}</p>
+      @for(p of b.seats;track p.id){
+        @if(p.id===viewer()||g.knowledge[p.id]){<p>{{p.name}} · {{p.id===viewer()?g.role:g.knowledge[p.id]}}</p>}
+      }
+      <button (click)="s.clear()">Return home</button>
+    }@else if(s.reveal()){
+      <small>Your private briefing</small>
+      <h3 id="dialog-title">{{g.role}}</h3>
+      @for(p of b.seats;track p.id){
+        @if(g.knowledge[p.id]){<p>{{p.name}} · {{g.knowledge[p.id]}}</p>}
+      }
+    }@else if(report()){
+      <h2 id="dialog-title">Private reports</h2>
+      @if(g.peek.length){<p>At peek · top first</p><ol>@for(card of g.peek;track $index){<li>{{card}}</li>}</ol>}
+      @for(p of b.seats;track p.id){
+        @if(g.investigations[p.id]){<p>{{p.name}} · {{g.investigations[p.id]}} party</p>}
+      }
+    }@else if(focused();as p){
+      <sh-avatar [name]="p.name" [avatar]="p.avatar"/>
+      <h2 id="dialog-title">{{p.name}}</h2>
+      <p>{{p.alive?'Alive':'Eliminated'}} {{p.connected===undefined?'':p.connected?'· Connected':'· Disconnected'}}</p>
+    }
+  </sh-overlay>
+}

@@ -1,0 +1,33 @@
+@use '../table/tokens' as t;
+:host{display:block;min-width:0}
+.strip,.row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:t.$gap}
+.strip{font-size:.9rem;color:t.$cream;justify-content:space-between}
+.decision,dialog{background:linear-gradient(125deg,t.$cream,t.$paper);color:t.$ink;
+  box-shadow:t.$shadow;border:4px double #9a773c;border-radius:t.$radius;
+  padding:clamp(.65rem,1.8vw,1.35rem);text-align:center;overflow-wrap:anywhere;box-sizing:border-box}
+.decision{width:min(100%,44rem);flex-basis:100%}
+h2,h3{font:700 clamp(1.35rem,3vw,2rem)/1.2 t.$title;margin:0 0 .65rem}
+p{margin:.5rem 0}
+button{@include t.control;margin:3px}
+button.danger{background:t.$red}
+button:focus-visible{outline:3px solid t.$gold}
+.ballot{width:clamp(90px,18vw,164px);min-height:72px;font:700 1.65rem t.$title}
+dialog{width:min(94vw,420px);max-height:88dvh;overflow:auto;--size:72px}
+dialog::backdrop{background:#021412bf}
+.close{display:block;margin:0 0 .75rem auto}
+.policy{background:t.$blue;width:clamp(76px,20vw,116px);aspect-ratio:3/4;
+  display:grid;place-items:center;padding:4px;margin:.45rem 0 .9rem;
+  font:700 clamp(.85rem,2vw,1.15rem) t.$title;border:4px double t.$cream}
+.policy.red{background:t.$red}
+.policy small{font:600 .72rem t.$text;letter-spacing:normal}
+.policy span{font-size:1.55rem}
+.policy[aria-pressed=true]{background:t.$paper;outline:3px solid t.$ink;color:t.$ink}
+@media(max-width:t.$compact){
+ .strip,.row{gap:6px}
+ .strip button{font-size:.82rem}
+ .decision{padding:7px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .decision{padding:6px}
+ .ballot{min-height:50px}
+}

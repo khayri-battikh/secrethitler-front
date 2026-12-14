@@ -12,6 +12,7 @@ import {PlayerSeat} from './player-seat';
       <sh-policy-board [board]="board()"/>
       @for(p of positions();track p.seat.id){
         <sh-seat [style.left.%]="p.x" [style.top.%]="p.y" [player]="p.seat"
+          [profiles]="profiles()" [pending]="pending()" (profile)="profile.emit($event)"
           [current]="viewer()===p.seat.id" [host]="host()===p.seat.id"
           [office]="office(p.seat.id)" [eligible]="targets().includes(p.seat.id)"
           [selected]="selected()===p.seat.id" (choose)="choose.emit($event)"/>
@@ -21,7 +22,7 @@ import {PlayerSeat} from './player-seat';
       <ng-content/>
       @if(options().length){
         <label>Select player
-          <select [value]="selected()" (change)="choose.emit(select.value)" #select>
+          <select [disabled]="pending()" [value]="selected()" (change)="choose.emit(select.value)" #select>
             <option disabled value="">Choose a seat</option>
             @for(p of options();track p.id){<option [value]="p.id" [selected]="selected()===p.id">{{p.name}}</option>}
           </select>
@@ -38,6 +39,9 @@ export class GameTableComponent {
   targets=input<readonly string[]>([]);
   selected=input('');
   choose=output<string>();
+  profiles=input(false);
+  pending=input(false);
+  profile=output<string>();
   positions=computed(()=>positionSeats(this.board().seats,this.viewer()));
   options=computed(()=>this.board().seats.filter(s=>s.alive && this.targets().includes(s.id)));
   office(id:string){

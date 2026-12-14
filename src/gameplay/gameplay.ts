@@ -1,0 +1,71 @@
+import {Component,computed,HostListener,inject,linkedSignal,signal} from '@angular/core';
+import {Store} from '../store';
+import {Avatar,gallery} from '../lobby/avatar';
+import {GameTableComponent} from '../table/game-table';
+import {Overlay} from './overlay';
+import {PolicyCard} from './policy-card';
+
+@Component({
+ selector:'sh-gameplay', imports:[GameTableComponent,Overlay,Avatar,PolicyCard],
+ templateUrl:'./gameplay.html',styleUrl:'./gameplay.scss'
+})
+export class Gameplay {
+  s=inject(Store);
+  game=computed(()=>this.s.game()!);
+  board=computed(()=>this.game().board);
+  viewer=computed(()=>this.s.me()?.id??'');
+  table=computed(()=>({
+    ...this.board(),
+    seats:this.board().seats.map(seat=>{
+      const member=this.s.room()?.members.find(m=>m.id===seat.id);
+      const avatar=member?.avatar;
+      const portrait=gallery.find(p=>p.id===avatar)?.src ??
+        (avatar && /^[a-f0-9]{32}$/.test(avatar)?this.s.thumbnail(avatar):undefined);
+      return {...seat,avatar,portrait,connected:member?.connected};
+    })
+  }));
+  version=computed(()=>this.board().id+'/'+this.board().version);
+  target=linkedSignal({source:this.version,computation:()=>''});
+  card=linkedSignal({source:this.version,computation:()=>-1});
+  profile=signal('');
+  report=signal(false);
+  result=linkedSignal(()=>!!this.board().outcome);
+  focused=computed(()=>this.table().seats.find(s=>s.id===(this.profile()||this.target())));
+  labels:Record<string,string>={
+    nominate:'Nominate Chancellor',investigate:'Investigate party',appoint:'Appoint next President',execute:'Execute player'
+  };
+  action=computed(()=>this.game().actions.find(a=>Object.hasOwn(this.labels,a))??'');
+  targets=computed(()=>this.action()?this.game().targets:[]);
+  hasReport=computed(()=>this.game().peek.length>0 || Object.keys(this.game().investigations).length>0);
+  waiting=computed(()=>{
+    const b=this.board();
+    if(b.phase==='Voting')return b.seats.find(s=>s.id===this.viewer())?.alive?
+      'Vote submitted · Waiting for the remaining ballots':'Voting in progress · You are eliminated';
+    const chancellor=b.phase==='ChancellorDecision';
+    return 'Waiting for '+(chancellor?'Chancellor ':'President ')+this.s.name(chancellor?b.government?.chancellorId:b.president);
+  });
+  open(id:string){
+    this.close();
+    if(id===this.viewer())this.s.reveal.set(true);
+    else this.profile.set(id);
+  }
+  close(){
+    this.s.reveal.set(false);this.profile.set('');this.report.set(false);this.result.set(false);
+  }
+  @HostListener('document:visibilitychange')
+  conceal(){if(document.hidden && !this.result())this.close()}
+  select(id:string){
+    if(!this.s.busy() && this.targets().includes(id) && this.table().seats.some(p=>p.id===id&&p.alive))
+      this.target.set(id);
+  }
+  async confirmTarget(){
+    const action=this.action(),target=this.target();
+    if(!action || !this.targets().includes(target) || this.s.busy())return;
+    await this.s.move(action,{target});
+    if(action==='investigate' && !this.s.error() && this.s.game()?.investigations[target])this.report.set(true);
+  }
+  async peek(){
+    await this.s.move('peek');
+    if(!this.s.error() && this.s.game()?.peek.length)this.report.set(true);
+  }
+}

@@ -11,9 +11,11 @@ import {powerSlots,TableBoard} from './layout';
         <div class="heading">{{track.name}} <span>{{track.total}} / {{track.slots.length}}</span></div>
         <div class="cards">
           @for(power of track.slots;track $index){
-            <span [class.filled]="$index<track.total" [attr.title]="power || 'Policy'"
+            <span [class.filled]="$index<track.total"
+              [class.latest]="$index===track.total-1"
+              [class.power]="track.name==='Fascist' && $index===track.total-1 && activePower()" [attr.title]="power || 'Policy'"
               role="img" [attr.aria-label]="track.name+' '+($index+1)+': '+(power || 'Policy')+($index<track.total?', enacted':'')">
-              @if($index<track.total){✓} @else { {{icons[power] || ($index+1)}} }
+              @if($index<track.total){ {{track.name==='Fascist' && $index===track.total-1 && activePower()?icons[power]:'✓'}} } @else { {{icons[power] || ($index+1)}} }
             </span>
           }
         </div>
@@ -30,6 +32,7 @@ import {powerSlots,TableBoard} from './layout';
 })
 export class PolicyBoard {
   board=input.required<TableBoard>();
+  activePower=computed(()=>['Investigation','PolicyPeek','SpecialElection','Execution'].includes(this.board().phase));
   phase=computed(()=>this.board().phase.replace(/([a-z])([A-Z])/g,'$1 $2'));
   icons:Record<string,string>={Investigate:'◎',Peek:'◉',Appoint:'★',Execute:'×',Victory:'♛'};
   tracks=computed(()=>[
