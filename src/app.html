@@ -1,0 +1,66 @@
+<main>
+<header><strong>ASSEMBLY</strong> <span>Secret Hitler</span>
+@if(s.room()){<button (click)="s.reconnect()">{{s.connection()}} · Refresh</button>}</header>
+@if(s.error()){<aside role="alert">{{s.error()}} <button (click)="s.retry()">Retry</button></aside>}
+@if(s.busy()){<div role="status">Synchronizing…</div>}
+<fieldset [disabled]="s.busy()">
+@if(!s.me()){
+ <small>Private table · 05 — 10 players</small><h1>Take your seat.</h1>
+ <form (submit)="$event.preventDefault();s.login(nick.value)">
+ <label>Nickname<input #nick required autocomplete="nickname" placeholder="Your name"></label>
+ <button class="primary">Continue →</button></form>
+} @else if(!s.room()){
+ <small>Welcome, {{s.me()?.nickname}}</small><h1>Find a table.</h1>
+ <form (submit)="$event.preventDefault();s.lobby('join',{},code.value.trim().toUpperCase())">
+ <label>Invitation code<input #code required maxlength="10" autocapitalize="characters"></label>
+ <button class="primary">Join room</button></form>
+ <button (click)="s.lobby('create')">Create private room</button>
+} @else if(!s.board()){
+ <small>Invitation · {{s.room()?.members?.length}} seated</small><h2>{{s.room()?.code}}</h2>
+ @for(m of s.room()?.members; track m.id){
+ <section>{{m.nickname}} {{m.id===s.room()?.hostId?' · Host':''}} <b>{{m.ready?'Ready':'Waiting'}}</b>
+ @if(m.id===s.me()?.id){<button class="primary" (click)="s.lobby('ready',{ready:!m.ready})">{{m.ready?'Unready':'Ready up'}}</button>}
+ @else if(s.host()){
+ <button (click)="s.lobby('transfer',{target:m.id})">Make host</button>
+ <button (click)="s.lobby('remove',{target:m.id})">Remove</button>}</section>}
+ @if(s.host()){<p>Everyone must be ready to start.</p><button class="primary" (click)="s.lobby('start')">Start game</button>}
+ <button (click)="s.lobby('leave')">Leave room</button>
+}
+@if(s.board(); as b){
+ <small>Round {{b.round}} · {{s.room()?.code}}</small>
+ <h2 aria-live="polite">{{b.outcome || b.phase}}</h2>
+ @if(b.reason){<p>{{b.reason}}</p>}
+ <article>
+ Liberal · {{b.liberal}} / 5 <meter min="0" max="5" [value]="b.liberal" aria-label="Liberal policies"></meter>
+ Fascist · {{b.fascist}} / 6 <meter class="red" min="0" max="6" [value]="b.fascist" aria-label="Fascist policies"></meter>
+ Election tracker · {{b.failures}} / 3
+ @if(b.election){<p>Last result · {{b.election.ja}} Ja / {{b.election.nein}} Nein</p>}
+ </article>
+ <p>President · {{s.name(b.president)}}<br>
+ {{b.candidate?'Nominee':'Last Chancellor'}} · {{s.name(b.candidate||b.government?.chancellorId)}}</p>
+ @if(s.game();as g){
+ <button (click)="s.reveal.set(!s.reveal())">{{s.reveal()?'Hide':'Show'}} private briefing</button>
+ @if(s.reveal()){
+ <section><h3>{{g.role}}</h3>
+ @if(b.outcome){<p>{{(g.role==='Liberal')===(b.outcome==='LiberalVictory')?'You won':'You lost'}}</p>}
+ @for(p of b.seats;track p.id){
+ @if(g.knowledge[p.id]){<p>{{p.name}} · {{g.knowledge[p.id]}}</p>}
+ @if(g.investigations[p.id]){<p>{{p.name}} · {{g.investigations[p.id]}} party</p>}}
+ @if(g.peek.length){<p>At peek · {{g.peek.join(' → ')}}</p>}</section>}
+ @for(a of g.actions;track a){
+ @switch(a){
+ @case('vote'){<button class="primary" (click)="s.move(a,{yes:true})">Ja</button><button (click)="s.move(a,{yes:false})">Nein</button>}
+ @case('respond'){<button (click)="s.move(a,{yes:true})">Accept veto</button><button (click)="s.move(a,{yes:false})">Reject veto</button>}
+ @case('peek'){<button (click)="s.move(a);s.reveal.set(true)">Peek at next policies</button>}
+ @case('veto'){<button (click)="s.move(a)">Request veto</button>}
+ @default{
+ @for(id of g.targets;track id){<button class="primary" (click)="s.move(a,{target:id})">{{a}} · {{s.name(id)}}</button>}
+ @for(card of g.hand;track $index){<button class="primary" (click)="s.move(a,{index:$index})">{{a}} · {{card}} #{{$index+1}}</button>}
+ }
+ }
+ } @empty { @if(!b.outcome){<p>Waiting for other players…</p>} }
+ }
+ <ol>@for(p of b.seats;track p.id){<li>{{p.name}} {{p.alive?'':' · Eliminated'}}</li>}</ol>
+ @if(b.outcome){<button (click)="s.clear()">Return home</button>}
+}
+</fieldset></main>

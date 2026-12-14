@@ -1,0 +1,32 @@
+import {TestBed} from '@angular/core/testing';
+import {provideHttpClient} from '@angular/common/http';
+import {provideHttpClientTesting,HttpTestingController} from '@angular/common/http/testing';
+import {it,expect} from 'vitest';
+import {Store} from './store';
+
+it('resumes with credentials and sends no actor or secret fields on create',async()=>{
+  sessionStorage.clear();
+  TestBed.configureTestingModule({providers:[provideHttpClient(),provideHttpClientTesting()]});
+  const http=TestBed.inject(HttpTestingController);
+  const store=TestBed.inject(Store);
+  const loading=store.init();
+  http.expectOne('/config.json').flush({api:'https://test.example'});
+  await Promise.resolve();
+  const bootstrap=http.expectOne('https://test.example/api/session');
+  expect(bootstrap.request.withCredentials).toBe(true);
+  bootstrap.flush({id:'1',nickname:'Guest'});
+  await loading;
+  const creating=store.lobby('create');
+  const req=http.expectOne('https://test.example/api/rooms');
+  expect(req.request.withCredentials).toBe(true);
+  expect(Object.keys(JSON.parse(JSON.stringify(req.request.body)))).toEqual(['commandId']);
+  const command=req.request.body.commandId;
+  req.error(new ProgressEvent('network'));
+  await creating;
+  const retry=store.retry();
+  const replay=http.expectOne('https://test.example/api/rooms');
+  expect(replay.request.body.commandId).toBe(command);
+  replay.flush({}, {status:400,statusText:'Invalid'});
+  await retry;
+  http.verify();
+});

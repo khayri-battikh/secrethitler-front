@@ -1,0 +1,146 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
+import { firstValueFrom } from 'rxjs';
+
+export interface Guest { id:string; nickname:string }
+interface Room { id:string; version:number; hostId:string; code:string; gameId:string|null; members:(Guest & {ready:boolean})[] }
+export interface Board {
+  id:string; version:number; round:number; phase:string; president:string; candidate:string|null;
+  government:{chancellorId:string}|null; election:{ja:number;nein:number}|null;
+  liberal:number; fascist:number; failures:number; seats:{id:string;name:string;alive:boolean}[];
+  outcome:string|null; reason:string|null
+}
+interface PrivateView {
+  board:Board; role:string; knowledge:Record<string,string>; investigations:Record<string,string>;
+  hand:string[]; peek:string[]; actions:string[]; targets:string[]
+}
+export function newer(id:string, version:number, ...resources:({id:string;version:number}|undefined)[]) {
+  return resources.some(r=>r?.id===id && version>r.version);
+}
+
+@Injectable({providedIn:'root'})
+export class Store {
+  private http=inject(HttpClient);
+  private api='';
+  private hub?:HubConnection;
+  private code='';
+  private subscribed='';
+  private pending?:()=>Promise<void>;
+  me=signal<Guest|undefined>(undefined);
+  room=signal<Room|undefined>(undefined);
+  game=signal<PrivateView|undefined>(undefined);
+  board=computed(()=>this.game()?.board);
+  busy=signal(false);
+  error=signal('');
+  connection=signal('Offline');
+  reveal=signal(false);
+  host=computed(()=>!!this.me() && this.me()?.id===this.room()?.hostId);
+  name=(id?:string|null)=>this.board()?.seats.find(s=>s.id===id)?.name ?? '—';
+
+  async init(){
+    await this.run(async()=>{
+      this.api=(await firstValueFrom(this.http.get<{api:string}>('/config.json'))).api;
+      if(new URL(this.api).protocol!=='https:') throw Error();
+      try { this.me.set(await this.post<Guest>('/api/session',{})); }
+      catch(e){ if(e instanceof HttpErrorResponse && e.status===401) return; throw e; }
+      const code=sessionStorage.getItem('room');
+      if(code) await this.enter(code);
+    });
+  }
+  private post<T>(path:string,body:object){
+    return firstValueFrom(this.http.post<T>(this.api+path,body,{withCredentials:true}));
+  }
+  async run(work:()=>Promise<void>){
+    if(this.busy()) return;
+    this.busy.set(true); this.error.set(''); this.pending=undefined;
+    try{ await work(); }
+    catch(e){
+      const status=e instanceof HttpErrorResponse?e.status:0;
+      if(status===409) await this.sync();
+      if(status===401){ this.clear(); this.me.set(undefined); }
+      if(!status || status>=500) this.pending=work;
+      this.error.set(status===409?'The table changed. Refresh and choose again.':
+        e instanceof HttpErrorResponse && e.error?.error || 'Request failed. Check your connection or access.');
+    } finally { this.busy.set(false); }
+  }
+  retry(){ return this.run(this.pending ?? (()=>this.refresh())); }
+  login(nickname:string){
+    return this.run(async()=>this.me.set(await this.post<Guest>('/api/session',{nickname})));
+  }
+  lobby(action:string, fields:object={}, code=this.code){
+    const path='/api/rooms'+(action==='create'?'':'/'+encodeURIComponent(code)+'/'+action);
+    const body={commandId:crypto.randomUUID(),version:this.room()?.version,...fields};
+    return this.run(async()=>{
+      const reply=await this.post<{code:string}>(path,body);
+      if(action==='leave') this.clear();
+      else if(!this.code) await this.enter(reply.code);
+      else await this.refresh();
+    });
+  }
+  move(action:string,fields:object={}){
+    const {round,version}=this.board()!;
+    const path='/api/rooms/'+this.code+'/game/'+action;
+    const body={commandId:crypto.randomUUID(),round,version,...fields};
+    return this.run(async()=>{ await this.post(path,body); await this.refresh(); });
+  }
+  clear(){
+    this.code=''; this.subscribed=''; this.pending=undefined; this.reveal.set(false);
+    this.room.set(undefined); this.game.set(undefined); sessionStorage.removeItem('room');
+    const old=this.hub; this.hub=undefined; void old?.stop(); this.connection.set('Offline');
+  }
+  private async enter(code:string){
+    this.code=code; sessionStorage.setItem('room',code);
+    await this.refresh();
+    await this.connect();
+  }
+  async connect(){
+    const hub=new HubConnectionBuilder().withUrl(this.api+'/live',{withCredentials:true})
+      .configureLogging(LogLevel.None).withAutomaticReconnect().build();
+    this.hub=hub;
+    hub.on('Changed',(id:string,v:number)=>{
+      if(newer(id,v,this.room(),this.board())) void this.sync();
+    });
+    hub.onreconnecting(()=>{this.subscribed='';this.connection.set('Reconnecting');});
+    hub.onreconnected(()=>void this.sync());
+    hub.onclose(()=>{if(this.hub===hub){this.subscribed='';this.connection.set('Offline');}});
+    try{await hub.start();await this.sync();}
+    catch{this.connection.set('Offline');}
+  }
+  async sync(){
+    try{await this.refresh();this.connection.set('Live');}
+    catch{this.error.set('Refresh failed. Check access and retry.');}
+  }
+  async refresh():Promise<void>{
+    const code=this.code;
+    if(!code) return;
+    if(!/^[A-Z2-9]{10}$/.test(code)){this.clear();return;}
+    const path=this.api+'/api/rooms/'+code;
+    const get=<T>(path:string)=>firstValueFrom(this.http.get<T>(path,{withCredentials:true}));
+    try{
+      const room=await get<Room>(path);
+      if(code!==this.code || room.version<(this.room()?.version??-1)) return;
+      this.room.set(room);
+      const key=room.gameId??room.id;
+      if(this.hub?.state==='Connected' && this.subscribed!==key){
+        await this.hub.invoke('Subscribe',code);
+        if(code!==this.code) return;
+        this.subscribed=key;
+        return this.refresh();
+      }
+      if(room.gameId){
+        const view=await get<PrivateView>(path+'/game');
+        if(code===this.code && view.board.version>=(this.board()?.version??-1)) this.game.set(view);
+      }
+    } catch(e){
+      if(code===this.code && e instanceof HttpErrorResponse && [401,403].includes(e.status)) this.clear();
+      throw e;
+    }
+  }
+  reconnect(){
+    return this.run(async()=>{
+      await this.refresh();
+      if(this.code && (!this.hub || this.hub.state==='Disconnected')) await this.connect();
+    });
+  }
+}
