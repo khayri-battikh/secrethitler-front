@@ -39,6 +39,8 @@ export class Store {
   room=signal<Room|undefined>(undefined);
   game=signal<PrivateView|undefined>(undefined);
   board=computed(()=>this.game()?.board);
+  disposable=signal(false);
+  inviteExpired=signal(false);
   busy=signal(false);
   error=signal('');
   connection=signal('Offline');
@@ -48,12 +50,34 @@ export class Store {
 
   async init(){
     await this.run(async()=>{
-      this.api=apiBase(await firstValueFrom(this.http.get<{api:string}>('/config.json')));
+      const config=await firstValueFrom(this.http.get<{api:string;disposable?:boolean}>('/config.json'));
+      this.api=apiBase(config);
+      this.disposable.set(config.disposable===true);
       try { this.me.set(await this.post<Guest>('/api/session',{})); }
-      catch(e){ if(e instanceof HttpErrorResponse && e.status===401) return; throw e; }
+      catch(e){
+        if(!(e instanceof HttpErrorResponse) || e.status!==401 || e.error?.error==='BetaExpired')throw e;
+        if(sessionStorage.getItem('room'))this.lostSession();
+        return;
+      }
       const code=sessionStorage.getItem('room');
       if(code) await this.enter(code);
     });
+  }
+  private lostSession(){
+    this.clear();
+    this.me.set(undefined);
+    this.error.set(this.disposable()
+      ? 'This test session expired or the server reset. Enter a nickname and create or join a new room.'
+      : 'Session expired. Enter a nickname to continue.');
+  }
+  private denied(e:HttpErrorResponse){
+    if(e.error?.error==='BetaExpired'){
+      this.clear();this.me.set(undefined);this.inviteExpired.set(true);
+      this.error.set('Beta access expired. Reload to enter your invitation again.');
+    }else if(e.status===401)this.lostSession();
+    else this.error.set(this.disposable() && !this.room()
+      ? 'Test room unavailable. It may have been reset. Create or join a new room.'
+      : 'You no longer have permission for this action.');
   }
   private post<T>(path:string,body:object){
     if(!this.api)throw Error('Missing secure API configuration');
@@ -67,14 +91,16 @@ export class Store {
       const status=e instanceof HttpErrorResponse?e.status:0;
       if(status===409) await this.sync();
       if(status===403) await this.refresh().catch(()=>{});
-      if(status===401){ this.clear(); this.me.set(undefined); }
-      if(!status || status>=500) this.pending=work;
+      if(e instanceof HttpErrorResponse && [401,403,404].includes(status)){this.denied(e);return;}
+      // A platform wake page can arrive as HTML with a successful HTTP status.
+      const unavailable=!status || status>=500 || status===200;
+      if(unavailable)this.pending=work;
       if(e instanceof HttpErrorResponse && e.error?.error==='InvalidOrLockedAvatar'){
         this.error.set('Photo rejected. Choose a valid image or reload to resume with your saved portrait.');
         return;
       }
-      this.error.set(status===401?'Session expired. Enter a nickname to continue.':
-        status===403?'You no longer have permission for this action.':
+      this.error.set(unavailable && (this.disposable() || !this.api)?
+        'The test server may be waking up. Wait about a minute, then retry.':
         status===409?'The table changed. Refresh and choose again.':
         e instanceof HttpErrorResponse && e.error?.error || 'Request failed. Check your connection or access.');
     } finally { this.busy.set(false); }
@@ -154,8 +180,10 @@ export class Store {
   }
   async sync(){
     try{await this.refresh();this.connection.set('Live');}
-    catch(e){this.error.set(e instanceof HttpErrorResponse && e.status===401?'Session expired. Sign in again.':
-      e instanceof HttpErrorResponse && e.status===403?'Room access denied.':'Refresh failed. Check your connection and retry.');}
+    catch(e){
+      if(e instanceof HttpErrorResponse && [401,403,404].includes(e.status))this.denied(e);
+      else this.error.set('Refresh failed. Check your connection and retry.');
+    }
   }
   async refresh():Promise<void>{
     const code=this.code;
@@ -183,7 +211,7 @@ export class Store {
         if(code===this.code && view.board.version>=(this.board()?.version??-1)) this.game.set(view);
       }
     } catch(e){
-      if(code===this.code && e instanceof HttpErrorResponse && [401,403].includes(e.status)){
+      if(code===this.code && e instanceof HttpErrorResponse && [401,403,404].includes(e.status)){
         this.clear();
         if(e.status===401)this.me.set(undefined);
       }

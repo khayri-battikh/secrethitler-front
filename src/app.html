@@ -2,13 +2,17 @@
 <main [class.gathering]="!s.board()" [class.playing]="!!s.board()">
 <header><strong>ASSEMBLY</strong> <span>Secret Hitler</span>
 @if(s.room()){<button (click)="s.reconnect()">{{s.connection()}} · Refresh</button>}</header>
-@if(s.error()){<aside role="alert">{{s.error()}} <button (click)="s.retry()">Retry</button></aside>}
-@if(s.busy()){<div role="status">Synchronizing…</div>}
-<fieldset [disabled]="s.busy()">
+@if(s.disposable()){<p>Private beta · Test rooms and photos can disappear when the server sleeps or restarts.</p>}
+@if(s.error()){<aside role="alert">{{s.error()}}
+  @if(s.inviteExpired()){<button (click)="reload()">Reload</button>}
+  @else{<button (click)="s.retry()">Retry</button>}
+</aside>}
+@if(s.busy()){<div role="status">{{s.disposable()?'Contacting the test server. Waking up can take about a minute.':'Synchronizing…'}}</div>}
+<fieldset [disabled]="s.busy() || s.inviteExpired()">
 @if(!s.me()){<sh-entry/>}@else if(!s.board()){<sh-lobby/>}
 </fieldset>
 @if(s.board()){<sh-gameplay/>}
-<fieldset [disabled]="s.busy()">
+<fieldset [disabled]="s.busy() || s.inviteExpired()">
 @if(s.host() && s.board()){
  <details><summary>Pair a TV</summary>
  <p>Open this site with #tv on a separate screen. Enter the room code and display key.</p>

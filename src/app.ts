@@ -9,5 +9,6 @@ import {Store} from './store';
 export class App {
   s=inject(Store);
   tv=location.hash==='#tv';
+  reload(){location.reload()}
   ngOnInit(){if(!this.tv)void this.s.init();}
 }

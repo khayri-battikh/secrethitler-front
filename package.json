@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "build": "ng build",
+    "build:render": "ng build && node scripts/render.mjs",
     "test": "ng test --watch=false",
     "simulator": "node scripts/serve.mjs --simulator",
     "start": "node scripts/serve.mjs"

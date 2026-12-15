@@ -30,3 +30,50 @@ it('resumes with credentials and sends no actor or secret fields on create',asyn
   await retry;
   http.verify();
 });
+
+for(const status of [401,403,404]){
+  it('clears private state and stale room after a disposable reset '+status,async()=>{
+    TestBed.configureTestingModule({providers:[provideHttpClient(),provideHttpClientTesting()]});
+    const http=TestBed.inject(HttpTestingController);
+    const s=TestBed.inject(Store);
+    sessionStorage.setItem('room','ASSEMBLY22');
+    s.reveal.set(true);
+    const loading=s.init();
+    http.expectOne('/config.json').flush({api:'https://test.example',disposable:true});
+    await Promise.resolve();
+    const guest=http.expectOne('https://test.example/api/session');
+    if(status===401)guest.flush(null,{status,statusText:'Expired'});
+    else{
+      guest.flush({id:'a',nickname:'A'});
+      await Promise.resolve();
+      http.expectOne('https://test.example/api/rooms/ASSEMBLY22').flush(null,{status,statusText:'Forbidden'});
+    }
+    await loading;
+    expect(s.error()).toContain('reset');
+    expect(sessionStorage.getItem('room')).toBeNull();
+    expect(s.reveal()).toBe(false);
+    expect(s.game()).toBeUndefined();
+    expect(s.busy()).toBe(false);
+    http.verify();
+  });
+}
+
+it('retries cold bootstrap on request and distinguishes an expired beta invitation',async()=>{
+  TestBed.configureTestingModule({providers:[provideHttpClient(),provideHttpClientTesting()]});
+  const http=TestBed.inject(HttpTestingController);
+  const s=TestBed.inject(Store);
+  const bootstrap=async()=>{
+    http.expectOne('/config.json').flush({api:'https://test.example',disposable:true});
+    await Promise.resolve();
+    return http.expectOne('https://test.example/api/session');
+  };
+  const loading=s.init();
+  (await bootstrap()).flush(null,{status:503,statusText:'Unavailable'});
+  await loading;
+  expect(s.error()).toContain('waking');
+  const retry=s.retry();
+  (await bootstrap()).flush({error:'BetaExpired'},{status:401,statusText:'Unauthorized'});
+  await retry;
+  expect(s.inviteExpired()).toBe(true);
+  http.verify();
+});

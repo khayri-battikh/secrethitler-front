@@ -39,7 +39,11 @@ export class Tv {
      this.ready.set(true);
      const saved=sessionStorage.getItem('tv');
      if(saved) await this.watch(saved);
-   }catch{this.status.set('Offline · refresh to retry');}
+   }catch(e){
+     this.status.set(e instanceof HttpErrorResponse && e.error?.error==='BetaExpired'
+       ? 'Beta expired · refresh and enter your invitation'
+       : 'Server starting or unavailable · refresh in a minute');
+   }
  }
  async pair(code:string,token:string){
    if(!this.ready() || this.pairing())return;
@@ -72,7 +76,10 @@ export class Tv {
          this.cleanup?.();
          this.board.set(undefined);
          sessionStorage.removeItem('tv');
-         this.status.set('Access lost · pair again');
+         if(e.error?.error==='BetaExpired'){
+           this.ready.set(false);
+           this.status.set('Beta expired · refresh and enter your invitation');
+         }else this.status.set('Room unavailable or access lost · pair again');
        }else this.status.set('Offline · retrying');
      }
    };
