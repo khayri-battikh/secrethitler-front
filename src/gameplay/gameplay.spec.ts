@@ -101,3 +101,16 @@ it('keeps final table and uses only explicitly provided roles',()=>{
   expect(root.querySelector('dialog')!.textContent).not.toContain('Player b');
   expect(root.querySelector('sh-game-table')).toBeTruthy();
 });
+
+it('conceals the role card when the document becomes hidden',()=>{
+  const {root,click,f,s}=setup([]);
+  click('Private briefing');
+  expect(root.querySelector('.identity')).toBeTruthy();
+  const hidden=vi.spyOn(document,'hidden','get').mockReturnValue(true);
+  try{
+    document.dispatchEvent(new Event('visibilitychange'));
+    f.detectChanges();
+    expect(s.reveal()).toBe(false);
+    expect(root.querySelector('dialog')).toBeNull();
+  }finally{hidden.mockRestore()}
+});

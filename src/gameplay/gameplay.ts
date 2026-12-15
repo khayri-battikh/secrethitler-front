@@ -31,6 +31,10 @@ export class Gameplay {
   report=signal(false);
   result=linkedSignal(()=>!!this.board().outcome);
   focused=computed(()=>this.table().seats.find(s=>s.id===(this.profile()||this.target())));
+  reasons:Record<string,string>={
+    LiberalTrack:'Five Liberal policies enacted',FascistTrack:'Six Fascist policies enacted',
+    HitlerExecuted:'Hitler was executed',HitlerElectedChancellor:'Hitler was elected Chancellor'
+  };
   labels:Record<string,string>={
     nominate:'Nominate Chancellor',investigate:'Investigate party',appoint:'Appoint next President',execute:'Execute player'
   };
@@ -39,6 +43,13 @@ export class Gameplay {
   hasReport=computed(()=>this.game().peek.length>0 || Object.keys(this.game().investigations).length>0);
   waiting=computed(()=>{
     const b=this.board();
+    const task:Record<string,string>={
+      PolicyPeek:'The President is reviewing the next policies.',
+      Investigation:'The President is investigating party membership.',
+      SpecialElection:'The President is appointing a temporary successor.',
+      Execution:'The President is choosing a player to eliminate.'
+    };
+    if(task[b.phase])return task[b.phase];
     if(b.phase==='Voting')return b.seats.find(s=>s.id===this.viewer())?.alive?
       'Vote submitted · Waiting for the remaining ballots':'Voting in progress · You are eliminated';
     const chancellor=b.phase==='ChancellorDecision';

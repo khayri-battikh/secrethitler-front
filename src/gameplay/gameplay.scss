@@ -31,3 +31,20 @@ dialog::backdrop{background:#021412bf}
  .decision{padding:6px}
  .ballot{min-height:50px}
 }
+
+.identity,.win{background:linear-gradient(140deg,t.$blue,#133042);color:t.$cream;border:5px double t.$gold;
+ padding:1.6rem .65rem;margin:.5rem 0;border-radius:.65rem;box-shadow:t.$shadow}
+.identity.red,.win.red{background:linear-gradient(140deg,t.$red,#491d20)}
+.identity h3,.win h2{margin:.65rem 0;font:700 clamp(1.7rem,6vw,2.4rem) t.$title}
+.ballot{border:4px double t.$gold;box-shadow:0 3px 0 t.$ink}
+.ballot:active{box-shadow:none}
+.tally{font-weight:650;font-size:.88rem;margin-bottom:.6rem}
+@media(prefers-reduced-motion:no-preference){
+ .identity{animation:unseal .28s ease-out}
+ @keyframes unseal{from{transform:perspective(650px) rotateY(-72deg);opacity:.2}}
+ .ballot{transition:transform .14s}
+ .ballot:active{transform:translateY(3px)}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .policy{width:76px}
+}

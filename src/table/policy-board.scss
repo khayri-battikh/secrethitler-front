@@ -26,3 +26,15 @@ i{display:inline-block;width:8px;height:8px;margin-left:3px;border-radius:50%;bo
  .heading{font-size:10px}
  .track{margin:.35rem 0}
 }
+
+.pile{position:relative}
+.back{display:block;position:absolute;bottom:100%;right:0;width:22px;height:31px;opacity:0;
+ background:repeating-linear-gradient(45deg,t.$teal 0 3px,#406362 3px 5px);
+ border:3px double t.$gold;border-radius:4px;pointer-events:none}
+@media(min-width:1200px){
+ :host-context(sh-tv){width:min(40%,65vh)}
+ :host-context(sh-tv) .heading,:host-context(sh-tv) .foot{font-size:2vh}
+ :host-context(sh-tv) .phase{font-size:3vh}
+ :host-context(sh-tv) .cards span{height:7vh;font-size:3.5vh}
+ :host-context(sh-tv) i{width:1.5vh;height:1.5vh}
+}

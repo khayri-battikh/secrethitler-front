@@ -1,4 +1,5 @@
-import {Component,computed,input,output} from '@angular/core';
+import {TableMotion} from './motion';
+import {afterRenderEffect,ElementRef,inject,Component,computed,input,output} from '@angular/core';
 import {TableBoard,positionSeats} from './layout';
 import {PolicyBoard} from './policy-board';
 import {PlayerSeat} from './player-seat';
@@ -11,7 +12,9 @@ import {PlayerSeat} from './player-seat';
     <div class="table" role="group" aria-label="Player seats and policy board">
       <sh-policy-board [board]="board()"/>
       @for(p of positions();track p.seat.id){
-        <sh-seat [style.left.%]="p.x" [style.top.%]="p.y" [player]="p.seat"
+        <sh-seat [class.presiding]="office(p.seat.id)==='President'"
+          [class.nominated]="office(p.seat.id)==='Nominee'"
+          [class.elected]="office(p.seat.id)==='Chancellor'" [style.left.%]="p.x" [style.top.%]="p.y" [player]="p.seat"
           [profiles]="profiles()" [pending]="pending()" (profile)="profile.emit($event)"
           [current]="viewer()===p.seat.id" [host]="host()===p.seat.id"
           [office]="office(p.seat.id)" [eligible]="targets().includes(p.seat.id)"
@@ -34,6 +37,13 @@ import {PlayerSeat} from './player-seat';
 })
 export class GameTableComponent {
   board=input.required<TableBoard>();
+  live=input(true);
+  private motion=new TableMotion();
+  private element=inject(ElementRef<HTMLElement>);
+  constructor(){
+    afterRenderEffect(()=>this.motion.render(this.element.nativeElement,this.board(),this.live()));
+  }
+  ngOnDestroy(){this.motion.stop()}
   viewer=input.required<string>();
   host=input<string>();
   targets=input<readonly string[]>([]);
@@ -47,7 +57,7 @@ export class GameTableComponent {
   office(id:string){
     const b=this.board();
     if(b.president===id) return 'President';
-    if(b.candidate===id) return 'Nominee';
+    if(b.candidate===id && b.phase==='Voting') return 'Nominee';
     if(b.government?.chancellorId!==id) return '';
     return ['PresidentDiscard','ChancellorDecision','PresidentVetoDecision'].includes(b.phase)
       ? 'Chancellor' : 'Last Chancellor';

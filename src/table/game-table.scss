@@ -15,3 +15,12 @@ select{@include t.control;max-width:100%}
  .table:before{border-width:5px}
  .actions{margin-top:1rem}
 }
+
+@media(min-width:1200px){
+ :host-context(sh-tv){max-width:none}
+ :host-context(sh-tv) .table{height:max(610px,74vh)}
+ :host-context(sh-tv) .legend{font-size:1.65vh}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .table{height:490px}
+}

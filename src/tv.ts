@@ -2,28 +2,28 @@ import {Component,inject,signal} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {firstValueFrom} from 'rxjs';
 import {HubConnectionBuilder,LogLevel} from '@microsoft/signalr';
+import {GameTableComponent} from './table/game-table';
 import {Board,newer} from './store';
 
 @Component({
- selector:'sh-tv',
- template:`<main class="tv">
+ selector:'sh-tv',imports:[GameTableComponent],
+ template:`<main class="tv" [class.playing]="!!board()">
  <header><strong>ASSEMBLY · PUBLIC</strong>{{status()}} <button (click)="reload()">Refresh</button></header>
  @if(board();as b){
- <h1>{{b.outcome || b.phase}}</h1>
- <p>Round {{b.round}} · Election tracker {{b.failures}} / 3</p>
- <article>Liberal {{b.liberal}} / 5 <meter max="5" [value]="b.liberal" aria-label="Liberal track"></meter>
- Fascist {{b.fascist}} / 6 <meter class="red" max="6" [value]="b.fascist" aria-label="Fascist track"></meter></article>
- <ol>@for(p of b.seats;track p.id){
- <li>{{p.name}} {{p.id===b.president?' · President':''}} {{p.id===b.candidate?' · Nominee':''}}
- {{!p.alive?' · Eliminated':''}}</li>}</ol>
- @if(b.election){<p>Last election · {{b.election.ja}} Ja / {{b.election.nein}} Nein</p>}
+ <sh-game-table [board]="b" viewer="" [live]="status()==='Live'">
+   <div aria-live="polite" class="tally">
+     @if(b.outcome){<strong class="win" [class.red]="b.outcome==='FascistVictory'">{{b.outcome==='LiberalVictory'?'Liberal victory':'Fascist victory'}} · </strong>}
+     @if(b.election;as e){Last election · {{e.passed?'Approved':'Rejected'}} · {{e.ja}} Ja / {{e.nein}} Nein}
+     @else{Round {{b.round}} · Awaiting first election}
+   </div>
+ </sh-game-table>
  } @else {
  <form (submit)="$event.preventDefault();pair(code.value,key.value);key.value=''">
  <label>Room code<input required #code maxlength="10"></label>
  <label>Display key<input required #key type="password" autocomplete="off"></label>
  <button>Pair display</button></form>}
  </main>`,
- styles:['.tv{width:90%;font-size:clamp(1.2rem,2vw,3rem)}ol{columns:2}li{break-inside:avoid}']
+ styles:['main.tv.playing{width:min(94%,165vh);font-size:clamp(1rem,1.5vw,3rem);padding:.5rem 0}.tally{text-align:center}.win{color:#a1dbff}.win.red{color:#ffb5a8}']
 })
 export class Tv {
  private http=inject(HttpClient);

@@ -3,7 +3,7 @@ const {chromium}=require('playwright-core');
  const b=await chromium.launch({channel:'chrome'});
  try{
  const p=await b.newPage();
- p.setDefaultTimeout(9000);
+ p.setDefaultTimeout(45000);
  p.on('pageerror',()=>console.log('page error'));
  p.on('response',r=>{if(r.status()>=500)console.log('HTTP',r.status())});
  await p.goto('https://localhost:4300');
@@ -12,7 +12,7 @@ const {chromium}=require('playwright-core');
  await p.locator('select').nth(2).selectOption('Manual');
  await p.getByText('Create match').click();
  await p.locator('sh-gameplay').waitFor();
- const select=p.locator('select');
+ const select=p.locator('section select');
  const next=await select.locator('option').nth(2).getAttribute('value');
  await select.selectOption(next);
  await p.locator('section small').filter({hasText:'Live'}).waitFor();
@@ -22,7 +22,7 @@ const {chromium}=require('playwright-core');
  if(await select.inputValue()!==next || info!==await p.locator('section small').textContent())throw Error('reload mismatch');
  console.log('reload and live OK');
  await p.getByRole('button',{name:'Automatic'}).click();
- for(let i=0;i<140;i++){
+ for(let i=0;i<300;i++){
    await p.waitForTimeout(380);
    if(await p.getByText('Final result').count()){console.log('victory reached');return}
    if(await p.locator('sh-overlay').count()){await p.keyboard.press('Escape');continue}

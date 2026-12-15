@@ -26,3 +26,16 @@ button:focus-visible{outline:3px solid white}
  .badge{font-size:10px;overflow-wrap:anywhere}
  .name{font-size:12px}
 }
+
+:host(.presiding) .frame{box-shadow:0 0 0 3px #483111,0 0 0 6px t.$gold,t.$shadow}
+:host(.nominated) .frame{outline:3px dashed #fff3cc;outline-offset:3px}
+:host(.elected) .frame{box-shadow:0 0 0 4px #aee4e3,t.$shadow}
+:host(.presiding) .badge,:host(.elected) .badge,:host(.nominated) .badge{
+ background:t.$gold;color:t.$ink;text-shadow:none;border-radius:6px;line-height:1.25;font-weight:750}
+:host(.elected) .badge{background:#aee4e3}
+@media(min-width:1200px){
+ :host-context(sh-tv) .frame{width:min(7vw,12vh);font-size:min(3vw,5vh);background:radial-gradient(#346260,t.$ink)}
+ :host-context(sh-tv) .name{font-size:min(1.5vw,2.45vh)}
+ :host-context(sh-tv) .badge{font-size:min(1.1vw,1.9vh)}
+ :host-context(sh-tv){width:14%}
+}

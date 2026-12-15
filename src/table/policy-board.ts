@@ -22,11 +22,11 @@ import {powerSlots,TableBoard} from './layout';
       </div>
     }
     <div class="foot">
-      <span>Draw {{board().drawCount ?? '—'}}</span>
-      <span [attr.aria-label]="'Failed elections '+board().failures+' of 3'">Fails
+      <span class="draw">Draw {{board().drawCount ?? '—'}}</span>
+      <span class="tracker" [attr.aria-label]="'Failed elections '+board().failures+' of 3'">Fails
         @for(step of [1,2,3];track step){<i [class.full]="step<=board().failures"></i>}
       </span>
-      <span>Discard {{board().discardCount ?? '—'}}</span>
+      <span class="pile"><em class="back" aria-hidden="true"></em>Discard {{board().discardCount ?? '—'}}</span>
     </div>
   `
 })

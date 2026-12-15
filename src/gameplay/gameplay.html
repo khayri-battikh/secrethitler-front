@@ -3,14 +3,15 @@
 @let busy=s.busy();
 <div class="strip">
   <span>Table · {{s.room()?.code}}</span>
-  @if(b.election){<span>Last election · {{b.election.ja}} Ja / {{b.election.nein}} Nein</span>}
+  @if(b.election){<span aria-live="polite">Last election · {{b.election.ja}} Ja / {{b.election.nein}} Nein</span>}
   <button (click)="open(viewer())">Private briefing</button>
   @if(hasReport()){<button (click)="report.set(true)">Private reports</button>}
 </div>
-<sh-game-table [board]="table()" [viewer]="viewer()" [host]="s.room()?.hostId"
+<sh-game-table [board]="table()" [live]="s.connection()==='Live'" [viewer]="viewer()" [host]="s.room()?.hostId"
   [profiles]="true" [pending]="busy" [targets]="targets()" [selected]="target()"
   (profile)="open($event)" (choose)="select($event)">
   <div class="decision">
+    @if(b.election && b.election.passed!==undefined){<div class="tally" aria-live="polite">Last government {{b.election.passed?'approved':'rejected'}}</div>}
     @if(b.outcome){
       <button (click)="result.set(true)">View result</button>
     }@else if(action()){
@@ -57,16 +58,18 @@
 @if(result() || profile() || s.reveal() || report()){
   <sh-overlay (dismiss)="close()">
     @if(result()){
+      <div class="win" [class.red]="b.outcome==='FascistVictory'">
       <small>Final result</small>
       <h2 id="dialog-title">{{b.outcome==='LiberalVictory'?'Liberal victory':'Fascist victory'}}</h2>
-      <p>{{b.reason}} · {{(g.role==='Liberal')===(b.outcome==='LiberalVictory')?'You won':'You lost'}}</p>
+      <p>{{reasons[b.reason || ''] || b.reason}} · {{(g.role==='Liberal')===(b.outcome==='LiberalVictory')?'You won':'You lost'}}</p></div>
       @for(p of b.seats;track p.id){
         @if(p.id===viewer()||g.knowledge[p.id]){<p>{{p.name}} · {{p.id===viewer()?g.role:g.knowledge[p.id]}}</p>}
       }
       <button (click)="s.clear()">Return home</button>
     }@else if(s.reveal()){
+      <div class="identity" [class.red]="g.role!=='Liberal'">
       <small>Your private briefing</small>
-      <h3 id="dialog-title">{{g.role}}</h3>
+      <h3 id="dialog-title">{{g.role}}</h3></div>
       @for(p of b.seats;track p.id){
         @if(g.knowledge[p.id]){<p>{{p.name}} · {{g.knowledge[p.id]}}</p>}
       }
