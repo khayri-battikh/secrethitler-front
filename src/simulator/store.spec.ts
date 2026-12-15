@@ -10,7 +10,7 @@ function setup(){
   const store=TestBed.inject(SimulatorStore);
   const http=TestBed.inject(HttpTestingController);
   const snapshot=(id:string,revision:number)=>({id:'lab',revision,me:{id},room:{id:'room'},
-    game:{board:{id:'game',version:7},role:id,hand:id==='a'?['Liberal']:[]}});
+    game:{board:{id:'game',version:7},role:id,knowledge:id==='a'?{ally:'Fascist'}:{},investigations:id==='a'?{other:'Liberal'}:{},peek:id==='a'?['Liberal']:[],hand:id==='a'?['Liberal']:[]}});
   return {store,http,snapshot};
 }
 
@@ -37,6 +37,9 @@ it('drops private state synchronously and rejects late responses after a seat ch
   await old;
   expect(store.game()?.role).toBe('b');
   expect(store.game()?.hand).toEqual([]);
+  expect(store.game()?.knowledge).toEqual({});
+  expect(store.game()?.investigations).toEqual({});
+  expect(store.game()?.peek).toEqual([]);
   http.verify();
 });
 

@@ -34,10 +34,21 @@ const {chromium}=require('playwright-core');
      await page.reload();
      await page.locator('section small').filter({hasText:'Live'}).waitFor();
      if(await page.locator('section select').inputValue()!==target)throw Error('selection');
-     await page.getByText('Private briefing',{exact:true}).click();
+     const opener=page.getByText('Private briefing',{exact:true});
+     await opener.focus();
+     await page.keyboard.press('Enter');
      await page.locator('dialog .identity').waitFor();
+     for(const [width,height] of sizes){
+       await page.setViewportSize({width,height});
+       if(!await page.locator('dialog').evaluate(d=>{
+         const r=d.getBoundingClientRect();
+         return r.left>=0 && r.top>=0 && r.right<=innerWidth && r.bottom<=innerHeight &&
+           d.contains(document.activeElement) && d.scrollWidth<=d.clientWidth;
+       }))throw Error('dialog bounds or focus');
+     }
      await page.keyboard.press('Escape');
      await page.locator('dialog').waitFor({state:'detached'});
+     if(!await opener.evaluate(e=>document.activeElement===e))throw Error('focus return');
    }else await page.keyboard.press('Escape');
    for(const size of sizes)await check(...size);
    await page.getByRole('button',{name:'Setup'}).click();
