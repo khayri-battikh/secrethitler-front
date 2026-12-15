@@ -33,12 +33,13 @@ it('binds selected portrait to session and upload to the guest cookie',async()=>
   const http=TestBed.inject(HttpTestingController);
   const s=TestBed.inject(Store);
   const file=new File(['test'],'avatar.png',{type:'image/png'});
+  Object.assign(s,{api:'https://test.example'});
   const login=s.login('Camille','2',file);
-  const request=http.expectOne('/api/session');
+  const request=http.expectOne('https://test.example/api/session');
   expect(request.request.body).toEqual({nickname:'Camille',portrait:2});
   request.flush(me);
   await Promise.resolve();
-  const upload=http.expectOne('/api/session/avatar');
+  const upload=http.expectOne('https://test.example/api/session/avatar');
   expect(upload.request.withCredentials).toBe(true);
   expect(upload.request.body).toBe(file);
   upload.flush({...me,avatar:'f'.repeat(32)});

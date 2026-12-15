@@ -15,6 +15,12 @@ export interface PrivateView {
   board:Board; role:string; knowledge:Record<string,string>; investigations:Record<string,string>;
   hand:string[]; peek:string[]; actions:string[]; targets:string[]
 }
+export function apiBase({api}:{api:string}){
+  const url=new URL(api);
+  if(url.protocol!=='https:' || url.username || url.password || url.search || url.hash)throw Error();
+  return api.replace(/\/$/,'');
+}
+
 export function newer(id:string, version:number, ...resources:({id:string;version:number}|undefined)[]) {
   return resources.some(r=>r?.id===id && version>r.version);
 }
@@ -42,8 +48,7 @@ export class Store {
 
   async init(){
     await this.run(async()=>{
-      this.api=(await firstValueFrom(this.http.get<{api:string}>('/config.json'))).api;
-      if(new URL(this.api).protocol!=='https:') throw Error();
+      this.api=apiBase(await firstValueFrom(this.http.get<{api:string}>('/config.json')));
       try { this.me.set(await this.post<Guest>('/api/session',{})); }
       catch(e){ if(e instanceof HttpErrorResponse && e.status===401) return; throw e; }
       const code=sessionStorage.getItem('room');
@@ -51,6 +56,7 @@ export class Store {
     });
   }
   private post<T>(path:string,body:object){
+    if(!this.api)throw Error('Missing secure API configuration');
     return firstValueFrom(this.http.post<T>(this.api+path,body,{withCredentials:true}));
   }
   async run(work:()=>Promise<void>){
@@ -86,6 +92,10 @@ export class Store {
   }
   thumbnail(id:string){return this.api+'/api/session/avatar/'+id}
   login(nickname:string,portrait='0',file?:File){
+    if(!this.api){
+      this.error.set('Secure connection unavailable. Retry setup before signing in.');
+      return Promise.resolve();
+    }
     return this.run(async()=>{
       let guest=await this.post<Guest>('/api/session',{nickname,portrait:Number(portrait)});
       if(file && guest.avatar?.length!==32){

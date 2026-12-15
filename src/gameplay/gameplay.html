@@ -10,7 +10,7 @@
 <sh-game-table [board]="table()" [live]="s.connection()==='Live'" [viewer]="viewer()" [host]="s.room()?.hostId"
   [profiles]="true" [pending]="busy" [targets]="targets()" [selected]="target()"
   (profile)="open($event)" (choose)="select($event)">
-  <div class="decision">
+  <div class="decision" [attr.aria-busy]="busy">
     @if(b.election && b.election.passed!==undefined){<div class="tally" aria-live="polite">Last government {{b.election.passed?'approved':'rejected'}}</div>}
     @if(b.outcome){
       <button (click)="result.set(true)">View result</button>

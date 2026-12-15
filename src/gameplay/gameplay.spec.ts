@@ -8,7 +8,7 @@ import {Gameplay} from './gameplay';
 function setup(actions:string[],phase='Nomination'){
   TestBed.configureTestingModule({providers:[provideHttpClient(),provideHttpClientTesting()]});
   const s=TestBed.inject(Store);
-  Object.assign(s,{code:'ASSEMBLY22'});
+  Object.assign(s,{api:'https://test.example',code:'ASSEMBLY22'});
   s.me.set({id:'a',nickname:'A'});
   s.game.set({board:{id:'g',version:1,round:2,phase,president:'a',candidate:null,
     government:{chancellorId:'b'},liberal:1,fascist:2,failures:1,election:null,reason:null,outcome:null,
@@ -49,13 +49,13 @@ it('sends a single private vote with stable command identity on retry',async()=>
   const {s,click,root}=setup(['vote'],'Voting');
   const http=TestBed.inject(HttpTestingController);
   click('Ja');click('Nein');
-  const req=http.expectOne('/api/rooms/ASSEMBLY22/game/vote');
+  const req=http.expectOne('https://test.example/api/rooms/ASSEMBLY22/game/vote');
   expect(req.request.body.yes).toBe(true);
   expect(req.request.withCredentials).toBe(true);
   req.error(new ProgressEvent('offline'));
   await vi.waitFor(()=>expect(s.busy()).toBe(false));
   const pending=s.retry();
-  const retry=http.expectOne('/api/rooms/ASSEMBLY22/game/vote');
+  const retry=http.expectOne('https://test.example/api/rooms/ASSEMBLY22/game/vote');
   expect(retry.request.body).toEqual(req.request.body);
   retry.flush({}, {status:400,statusText:'Invalid'});
   await pending;
@@ -113,4 +113,14 @@ it('conceals the role card when the document becomes hidden',()=>{
     expect(s.reveal()).toBe(false);
     expect(root.querySelector('dialog')).toBeNull();
   }finally{hidden.mockRestore()}
+});
+
+it('returns keyboard focus to the private briefing opener on dismissal',()=>{
+  const {root,click}=setup([]);
+  const opener=root.querySelector<HTMLButtonElement>('.strip button')!;
+  opener.focus();
+  click('Private briefing');
+  root.querySelector<HTMLButtonElement>('dialog button')!.focus();
+  click('Close');
+  expect(document.activeElement).toBe(opener);
 });

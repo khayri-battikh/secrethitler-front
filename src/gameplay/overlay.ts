@@ -12,6 +12,11 @@ import {AfterViewInit,Component,ElementRef,output,viewChild} from '@angular/core
 export class Overlay implements AfterViewInit {
   dismiss=output<void>();
   panel=viewChild.required<ElementRef<HTMLDialogElement>>('panel');
+  private opener=document.activeElement;
+  ngOnDestroy(){
+    this.panel().nativeElement.close?.();
+    if(this.opener instanceof HTMLElement && this.opener.isConnected)this.opener.focus();
+  }
   ngAfterViewInit(){
     const dialog=this.panel().nativeElement;
     if(dialog.showModal)dialog.showModal();
