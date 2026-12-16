@@ -1,6 +1,7 @@
 @use 'table/tokens' as t;
+@use 'scenes';
 $ink:t.$ink;
-body:has(.playing){background:radial-gradient(ellipse at center,t.$teal,#081f21);min-height:100vh}
+body:has(.playing){background:radial-gradient(ellipse at center,#402719,#130f0e 76%);min-height:100vh}
 main.playing{width:min(94%,1180px);padding:1rem 0 2rem;color:t.$cream;overflow-wrap:anywhere}
 .playing header{border-color:t.$gold;margin-bottom:.6rem}
 .playing fieldset{margin-top:1rem;width:100%;min-inline-size:0}
@@ -8,8 +9,13 @@ main.playing{width:min(94%,1180px);padding:1rem 0 2rem;color:t.$cream;overflow-w
 .playing aside{color:t.$ink}
 .playing button:focus-visible{outline-color:t.$gold}
 @media(max-width:500px){.playing header{font-size:.9rem;gap:.4rem}.playing header button{font-size:.8rem;margin:0 0 0 auto;padding:.45rem}}
-body:has(.gathering){background:radial-gradient(ellipse at top,t.$felt,#081f21);min-height:100vh}
-main.gathering{width:min(94%,64rem);color:t.$cream;padding:1rem 0 2rem}
+body:has(.gathering),body:has(.tv:not(.playing)){
+ background:linear-gradient(#160f0c55,#160d0766),var(--chamber) center/cover fixed #211712;min-height:100vh}
+body:has(.gathering sh-entry){background:linear-gradient(90deg,#090e1877,transparent),var(--parliament) center/cover fixed #111a22}
+main.gathering{width:min(92%,78rem);color:t.$cream;padding:0 0 2rem}
+.gathering>fieldset:has(sh-entry,sh-lobby){display:grid;align-content:center}
+@media(min-width:851px){sh-entry,sh-lobby{display:grid;align-content:center;min-height:calc(100svh - 9rem)}}
+sh-lobby{width:min(100%,66rem);margin:auto}
 .gathering header{border-color:t.$gold;margin-bottom:clamp(12px,3vw,2rem)}
 .gathering aside{color:t.$ink}
 .gathering fieldset{min-inline-size:0;width:100%}
@@ -31,5 +37,17 @@ meter{width:100%;display:block;height:2rem;margin-bottom:1rem}
 meter::-webkit-meter-optimum-value{background:#277777}
 .red::-webkit-meter-optimum-value{background:#af4026}
 aside{padding:1rem;background:#ffe0cc}
+main:is(.playing,.gathering,.tv){padding-top:0}
+main:is(.playing,.gathering,.tv) header{
+  background:#161515f5;color:t.$cream;box-shadow:0 0 0 100vmax #161515f5;clip-path:inset(0 -100vmax);
+  border-top:0;border-bottom:1px solid t.$gold;padding:.75rem 0}
+header strong{font:700 clamp(.85rem,1.5vw,1.28rem) Georgia;letter-spacing:.26em}
+header strong:before{content:'◆';color:t.$gold;margin-right:10px}
+header strong+span{font:italic 1.15rem Georgia;display:flex;align-items:center;gap:12px;flex:1}
+header strong+span:before{content:'';flex:1;height:1px;background:#a48449}
+header button{min-height:44px;font-size:.86rem}
+main.tv:not(.playing) form{background:t.$document;border:5px double t.$gold}
+@media(max-width:600px){header strong+span{font-size:.94rem;flex:none;margin-left:auto}
+  .gathering>fieldset:has(sh-entry,sh-lobby){min-height:0}}
 b,header button{margin-left:auto}
 section,li,p{overflow-wrap:anywhere}

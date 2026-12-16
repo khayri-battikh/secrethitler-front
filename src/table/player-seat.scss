@@ -41,3 +41,10 @@ button:focus-visible{outline:3px solid white}
  :host-context(sh-tv) .badge{font-size:min(1.1vw,1.9vh)}
  :host-context(sh-tv){width:14%}
 }
+
+.frame{background:#302418;box-shadow:0 0 0 2px #28190b,0 6px 12px #100604aa}
+.name{background:linear-gradient(#37251c,#1c130e);border:1px solid t.$gold;color:t.$cream;
+ width:fit-content;max-width:100%;box-sizing:border-box;padding:2px 6px;margin:-5px auto 2px;
+ font-family:Georgia,serif;letter-spacing:.02em}
+:host(.presiding) .frame{box-shadow:0 0 0 3px #64341c,0 0 0 5px #ffe4a0,0 0 22px 6px #ff9a37}
+@media(min-width:1000px){.frame{width:clamp(80px,7vw,100px)}}

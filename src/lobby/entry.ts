@@ -5,22 +5,24 @@ import {Avatar,gallery,randomPortrait,validName} from './avatar';
 @Component({
  selector:'sh-entry',imports:[Avatar],styleUrl:'./lobby.scss',
  template:`
+ <div class="welcome">
+ <div class="poster">Secret <span>Hitler</span><i>A game of trust and betrayal</i></div>
  <form class="paper entry" (submit)="$event.preventDefault();submit()">
    <div class="identity">
      <small>◆ &nbsp; Guest pass &nbsp; ◆</small>
+     <h1>Take your seat</h1>
+     <div class="carousel">
+     <button type="button" aria-label="Previous portrait" (click)="step(-1)">◀</button>
      <div class="medallion">
        @if(photo()){<img [src]="photo()" alt="Your chosen photo">}
        @else{<sh-avatar [name]="name()" [avatar]="choice()"/>}
      </div>
-     <h2>{{name().trim() || 'Your seat awaits'}}</h2>
-     <span>Private table · 5–10 players</span>
+     <button type="button" aria-label="Next portrait" (click)="step(1)">▶</button>
+     </div>
    </div>
    <div class="fields">
-    <h1>Take your seat</h1>
-    <label>Nickname<input #nick autocomplete="nickname" placeholder="Your name at the table"
-      required maxlength="128" [attr.aria-invalid]="!!name()&&!valid()" aria-describedby="hint"
-      (input)="name.set(nick.value)"></label>
-    <p id="hint" [class.problem]="name()&&!valid()">Use 1–24 characters with a letter or digit. Spaces, hyphens, underscores and apostrophes are welcome.</p>
+    <details>
+    <summary>Change portrait</summary>
     <div class="row"><strong>Portrait</strong><button class="link" type="button" (click)="pick(random(choice()))">Shuffle</button></div>
     <div class="gallery">
      @for(p of options;track p.id){
@@ -31,10 +33,16 @@ import {Avatar,gallery,randomPortrait,validName} from './avatar';
     <input hidden #file type="file" accept="image/png,image/jpeg" (change)="upload(file.files?.[0]);file.value=''">
     <button class="link" type="button" (click)="file.click()">+ Upload a photo</button>
     <p>Shared with room members. PNG or JPEG · up to 1 MiB · 32–2048 px per side</p>
+    </details>
+    <label>Nickname<input #nick autocomplete="nickname" placeholder="Your name at the table"
+      required maxlength="128" [attr.aria-invalid]="!!name()&&!valid()" aria-describedby="hint"
+      (input)="name.set(nick.value)"></label>
+    <p id="hint" [hidden]="!name()||valid()" class="problem">Use 1–24 characters with a letter or digit. Spaces, hyphens, underscores and apostrophes are welcome.</p>
     @if(issue()){<p role="alert" class="problem">{{issue()}}</p>}
-    <button class="solid" [disabled]="!valid() || checking()">Continue →</button>
+    <button class="solid" [disabled]="!valid() || checking()">Continue</button>
+    <small>5–10 players</small>
    </div>
- </form>`
+ </form></div>`
 })
 export class Entry implements OnDestroy {
   private store=inject(Store);
@@ -42,6 +50,9 @@ export class Entry implements OnDestroy {
   valid=computed(()=>validName(this.name()));
   options=gallery;
   choice=signal('0');
+  step(delta:number){
+    this.pick(String((Number(this.choice())+delta+this.options.length)%this.options.length));
+  }
   random=randomPortrait;
   photo=signal('');
   issue=signal('');

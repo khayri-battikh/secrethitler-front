@@ -24,6 +24,17 @@ it('validates names and randomizes among distinct local portraits',()=>{
     expect(gallery.some(g=>g.id===next)).toBe(true);
   }
 });
+it('cycles through the five guest portraits without offering the server seat',()=>{
+  const f=TestBed.createComponent(Entry);
+  f.detectChanges();
+  const buttons=f.nativeElement.querySelectorAll('.carousel button');
+  buttons[0].click();
+  expect(f.componentInstance.choice()).toBe('4');
+  buttons[1].click();
+  expect(f.componentInstance.choice()).toBe('0');
+  expect(gallery).toHaveLength(5);
+  expect(gallery.every(p=>p.src.startsWith('data:image/webp'))).toBe(true);
+});
 it('binds selected portrait to session and upload to the guest cookie',async()=>{
   const f=TestBed.createComponent(Entry);
   f.detectChanges();

@@ -57,3 +57,10 @@ dialog::backdrop{background:#021412bf}
 @media(max-height:500px) and (orientation:landscape){
  .policy{width:76px}
 }
+
+.decision,dialog{background:t.$document}
+dialog::backdrop{background:#120a08a6}
+.strip button{border:3px double t.$gold;font-family:Georgia,serif}
+.strip button:first-of-type{background:#70231e}
+.turn .ballot{font-family:Georgia,serif}
+.turn .choices button{background:#271c17}

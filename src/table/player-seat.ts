@@ -2,6 +2,7 @@ import {Component,input,output,computed,signal} from '@angular/core';
 import {NgTemplateOutlet} from '@angular/common';
 import type {Seat} from './layout';
 import {RoleSeal} from './role-seal';
+import {alexPortrait} from '../lobby/portraits';
 
 @Component({
   selector:'sh-seat',
@@ -10,8 +11,8 @@ import {RoleSeal} from './role-seal';
     <ng-template #portrait>
       <span class="frame">
         @if(roleName()){<sh-role-seal [role]="roleName()"/>}
-        @else if(player().portrait && failed()!==player().portrait){
-          <img [src]="player().portrait" crossorigin="use-credentials" (error)="failed.set(player().portrait)" alt="">
+        @else if(image() && failed()!==image()){
+          <img [src]="image()" crossorigin="use-credentials" (error)="failed.set(image())" alt="">
         }
         @else {<span>{{initials()}}</span>}
         @if(player().isAi){
@@ -39,6 +40,7 @@ import {RoleSeal} from './role-seal';
 })
 export class PlayerSeat {
   player=input.required<Seat>();
+  image=computed(()=>this.player().isAi?alexPortrait:this.player().portrait);
   current=input(false);
   roleName=input('');
   host=input(false);

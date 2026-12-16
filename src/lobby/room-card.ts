@@ -15,7 +15,7 @@ import {Avatar} from './avatar';
    @if(authorized()){
    <div class="faces">
      @for(m of room().members;track m.id){
-       <sh-avatar [name]="m.nickname" [avatar]="m.avatar" [title]="m.nickname"/>
+       <sh-avatar [name]="m.nickname" [avatar]="m.avatar" [ai]="!!m.isAi" [title]="m.nickname"/>
      }
    </div>
    <p>{{room().members.length}} / 10 seats · Hosted by {{owner()?.nickname}}</p>

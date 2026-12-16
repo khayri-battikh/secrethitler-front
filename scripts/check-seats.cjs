@@ -11,7 +11,8 @@ const {chromium}=require('playwright-core');
   for(const n of [5,6,7,8,9,10]){
     await page.getByLabel(n+' players',{exact:true}).click();
     await page.waitForFunction(count=>document.querySelectorAll('sh-seat').length===count,n);
-    for(const [width,height] of [[360,800],[390,844],[844,390],[768,1024],[1366,768],[1920,1080]]){
+    for(const [width,height] of [[320,640],[360,800],[390,844],[430,932],[700,900],[701,900],
+      [844,390],[900,390],[768,1024],[1000,900],[1024,768],[1150,900],[1366,768],[1920,1080]]){
       await page.setViewportSize({width,height});
       const issues=await page.evaluate(n=>{
         const seats=[...document.querySelectorAll('sh-seat')];

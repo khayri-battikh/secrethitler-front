@@ -1,6 +1,6 @@
 import {Component,computed,inject,input,signal} from '@angular/core';
 import {Store} from '../store';
-import {portrait} from './portraits';
+import {portrait,alexPortrait} from './portraits';
 
 export const gallery = ['Clara','René','Margot','Louis','Hélène'].map((name,id)=>({name,id:String(id),src:portrait(id)}));
 
@@ -33,9 +33,11 @@ export class Avatar {
   private store=inject(Store);
   name=input.required<string>();
   avatar=input<string|null>();
+  ai=input(false);
   failed=signal('');
   initials=computed(()=>this.name().trim().split(/\s+/).slice(0,2).map(s=>Array.from(s)[0]).join('').toUpperCase()||'?');
   source=computed(()=>{
+    if(this.ai())return alexPortrait;
     const id=this.avatar();
     return gallery.find(p=>p.id===id)?.src || (id && /^[a-f0-9]{32}$/.test(id)?this.store.thumbnail(id):'');
   });

@@ -1,16 +1,17 @@
 $cream:#fff4d8;
 $paper:#f1dfb8;
-$ink:#152f33;
-$teal:#103837;
-$felt:#145441;
+$ink:#2b201a;
+$teal:#263f50;
+$felt:#274961;
 $gold:#d8b472;
 $blue:#255679;
-$red:#963b32;
+$red:#84251f;
 $title: Georgia, 'Times New Roman', serif;
 $text: system-ui, sans-serif;
 $gap: .75rem;
-$radius: .55rem;
-$shadow: 0 6px 16px #001c1a55;
+$radius: .18rem;
+$shadow: 0 8px 26px #15090366;
+$document:radial-gradient(ellipse at 42% 34%,#fff2d6,transparent 72%),linear-gradient(125deg,#d9ba84,#f4e3bf 57%,#dcbf90);
 $compact: 700px;
 @mixin label {
   font: 750 .72rem/1.3 $text;

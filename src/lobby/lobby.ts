@@ -15,7 +15,7 @@ import {RoomCardComponent} from './room-card';
        <div class="row"><h2>Guest list</h2><small>{{ready()}} ready</small></div>
        @for(m of room.members;track m.id){
          <div class="member">
-           <sh-avatar [name]="m.nickname" [avatar]="m.avatar"/>
+           <sh-avatar [name]="m.nickname" [avatar]="m.avatar" [ai]="!!m.isAi"/>
            <div class="person">{{m.nickname}}
              <div>@if(m.isAi){<em>AI</em>} @if(m.id===room.hostId){<em>Host</em>} @if(m.id===me.id){<em>You</em>}</div>
            </div>

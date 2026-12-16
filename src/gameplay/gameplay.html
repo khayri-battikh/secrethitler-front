@@ -29,7 +29,7 @@
     @if(action()){
       <h2>{{labels[action()]}}</h2>
       @if(target();as id){
-        <div class="row"><sh-avatar [name]="s.name(id)" [avatar]="focused()?.avatar"/>
+        <div class="row"><sh-avatar [name]="s.name(id)" [avatar]="focused()?.avatar" [ai]="!!focused()?.isAi"/>
           <strong>{{s.name(id)}}</strong>
           <button [class.danger]="action()==='execute'" [disabled]="busy" (click)="confirmTarget()">
             Confirm · {{labels[action()]}}
@@ -41,7 +41,7 @@
         <div class="choices">
           @for(p of eligible();track p.id){
             <button [disabled]="busy" (click)="select(p.id)">
-              <sh-avatar [name]="p.name" [avatar]="p.avatar"/>
+              <sh-avatar [name]="p.name" [avatar]="p.avatar" [ai]="!!p.isAi"/>
               <span>{{p.name}}{{p.isAi?' · AI':''}}</span>
             </button>
           }
@@ -101,7 +101,7 @@
         @if(g.investigations[p.id]){<p>{{p.name}} · {{g.investigations[p.id]}} party</p>}
       }
     }@else if(focused();as p){
-      <sh-avatar [name]="p.name" [avatar]="p.avatar"/>
+      <sh-avatar [name]="p.name" [avatar]="p.avatar" [ai]="!!p.isAi"/>
       <h2 id="dialog-title">{{p.name}}{{p.isAi?' · AI':''}}</h2>
       <p>{{p.alive?'Alive':'Eliminated'}} {{p.connected===undefined?'':p.connected?'· Connected':'· Disconnected'}}</p>
     }

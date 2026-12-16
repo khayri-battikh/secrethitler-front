@@ -1,18 +1,14 @@
 @use 'tokens' as t;
 :host{display:block;color:t.$cream;max-width:1180px;margin:auto}
 .table{position:relative;height:clamp(620px,54vw,710px);isolation:isolate}
-.table:before,.table:after{content:'';position:absolute;inset:8% 5%;border-radius:50%;z-index:-1}
-.table:before{background:repeating-linear-gradient(45deg,#fff1 0,transparent 1px 4px),
-radial-gradient(ellipse,#297555,t.$felt 68%,#073527);
-border:8px solid #55392a;box-shadow:0 0 0 2px t.$gold,0 0 0 10px #382921,0 14px 30px #0007,inset 0 0 36px #001c19}
-.table:after{inset:12% 8%;border:1px solid #e4c47a88}
+.table:before{content:'';position:absolute;inset:0;z-index:-1;background:var(--table) center/100% 100% no-repeat;
+  mask-image:radial-gradient(ellipse 52% 52%,black 92%,transparent 100%)}
 .actions{overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center;gap:t.$gap;flex-wrap:wrap;margin:1.6rem auto 1rem}
 label{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;justify-content:center;max-width:100%}
 select{@include t.control;max-width:100%}
 .legend{text-align:center;font-size:.85rem;color:t.$paper}
 @media(max-width:t.$compact){
  .table{height:540px}
- .table:before{border-width:5px}
  .actions{margin-top:1rem}
 }
 
@@ -24,3 +20,5 @@ select{@include t.control;max-width:100%}
 @media(max-height:500px) and (orientation:landscape){
  .table{height:490px}
 }
+
+@media(min-width:701px){.table{margin-block:2rem 3rem}}

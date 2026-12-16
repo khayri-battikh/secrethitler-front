@@ -57,3 +57,54 @@ details button{margin:3px}
  .gallery{justify-content:space-evenly}
  .member{gap:8px}
 }
+
+.paper{background:t.$document;outline:1px solid #98703e;outline-offset:-10px}
+.welcome{display:grid;grid-template-columns:1fr minmax(355px,440px);gap:4vw;align-items:center}
+.poster{color:#ffebbe;font:normal clamp(80px,11vw,168px)/.96 Impact,'Arial Black',sans-serif;
+  letter-spacing:.015em;text-transform:uppercase;transform:skew(-6deg);transform-origin:left;
+  text-shadow:4px 6px #160e0a,0 4px 25px #070403}
+.poster span{color:#e05135;display:block;letter-spacing:.055em}
+.poster i{display:block;font:italic clamp(18px,2.4vw,36px) Georgia;letter-spacing:0;text-transform:none;
+  color:#ffda8b;text-shadow:0 2px 6px black;margin:1.1rem 0}
+.entry{display:block;text-align:center;padding:clamp(22px,3vw,34px)}
+.entry label{text-align:left}
+.identity{background:none;color:t.$ink;outline:0;gap:14px;padding:0}
+.identity h1{margin:0;font-size:clamp(2rem,4vw,3rem)}
+.carousel{display:flex;align-items:center;justify-content:center;gap:12px}
+.carousel button{min-width:44px;background:transparent;color:t.$ink;border:0;padding:4px;font-size:1.4rem}
+.carousel button:hover{color:t.$red}
+.medallion{border-color:t.$ink;padding:5px;--size:clamp(120px,18vh,180px)}
+.entry details{margin-bottom:1rem}
+.entry summary{font:italic 1.15rem Georgia}
+button.solid{background:linear-gradient(#922e25,#641815);border:4px double t.$paper;outline:1px solid #633827;
+  font:700 1.18rem Georgia;letter-spacing:.1em;text-transform:uppercase;color:t.$cream;min-height:54px}
+button.solid:enabled:hover{filter:brightness(1.25)}
+button.solid:disabled{background:#a18d70;color:#f8eed8}
+.entry button.solid:disabled{background:#88312a;color:t.$paper;opacity:.85}
+.entry .solid{margin:1rem 0}
+.lobby{gap:10px;grid-template-columns:minmax(0, .8fr) minmax(0,1.42fr)}
+.invitation{background:linear-gradient(145deg,#30251d,#121315);color:t.$cream;height:100%;
+  display:flex;flex-direction:column;justify-content:center;align-items:center}
+.invitation:before{content:'';display:block;width:100%;height:130px;margin-bottom:1rem;
+  background:linear-gradient(0deg,#171311,transparent 30%),var(--parliament) 73% 10%/170% auto;
+  filter:sepia(1);border-bottom:1px solid t.$gold}
+.invitation .link{color:t.$cream}
+.invitation .solid,.search form .solid{background:linear-gradient(#405e70,#203847)}
+.invitation h1{font-size:clamp(1.2rem,2.5vw,2rem);padding:.5rem;border-block:1px solid t.$gold}
+.person{font:700 1.2rem Georgia}
+.ready{font:italic bold 1.06rem Georgia;color:t.$blue}
+.member{padding:.55rem 0}
+.roster h2{text-transform:uppercase;letter-spacing:.07em}
+@media(max-width:850px){
+ .welcome,.lobby{grid-template-columns:minmax(0,1fr)}
+ .welcome{justify-items:center;gap:14px}
+ .poster{font-size:clamp(35px,10vw,75px);transform:skew(-5deg);text-align:center}
+ .poster span{display:inline}
+ .poster i{font-size:18px;margin:.6rem 0}
+ .entry{width:min(100%,420px)}
+ .medallion{--size:106px}
+ .invitation:before,.faces{display:none}
+ .invitation p,.invitation h1{margin:4px 0}
+ .invitation h1{font-size:1.6rem}
+ .invitation{padding:18px}
+}

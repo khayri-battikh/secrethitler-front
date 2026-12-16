@@ -1,5 +1,5 @@
 @use '../table/tokens' as t;
-.wrap{min-height:100vh;background:radial-gradient(ellipse at center,t.$teal,#081f21);color:t.$cream;padding:0 3vw 2rem}
+.wrap{min-height:100vh;background:radial-gradient(ellipse at center,#402719,#130f0e);color:t.$cream;padding:0 3vw 2rem}
 nav,.intro{display:flex;align-items:center;justify-content:space-between;gap:t.$gap;flex-wrap:wrap;max-width:1180px;margin:auto}
 nav{@include t.label;color:t.$gold;border-bottom:1px solid #d8b47270;padding:1rem 0}
 .intro{padding:.8rem 0}
