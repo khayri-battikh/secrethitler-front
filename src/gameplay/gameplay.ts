@@ -14,6 +14,26 @@ export class Gameplay {
   game=computed(()=>this.s.game()!);
   board=computed(()=>this.game().board);
   viewer=computed(()=>this.s.me()?.id??'');
+  identity=computed(()=>this.board().id+'/'+this.viewer());
+  showRoles=linkedSignal({source:this.identity,computation:()=>false});
+  roles=computed(()=>{
+    const roles=new Map<string,string>();
+    const {role,knowledge,board}=this.game();
+    if(!this.showRoles() || !board.seats.some(p=>p.id===this.viewer()))return roles;
+    roles.set(this.viewer(),role);
+    for(const seat of board.seats){
+      if(Object.hasOwn(knowledge,seat.id))roles.set(seat.id,knowledge[seat.id]);
+    }
+    // Only a Fascist with the entire team accounted for can deduce the remaining seats.
+    const count=board.seats.length;
+    const team=[...roles.values()];
+    if(role==='Fascist' && count>=5 && count<=10 &&
+       team.filter(r=>r==='Hitler').length===1 &&
+       team.filter(r=>r==='Fascist').length===(count<=6?1:count<=8?2:3)){
+      for(const seat of board.seats)if(!roles.has(seat.id))roles.set(seat.id,'Liberal');
+    }
+    return roles;
+  });
   table=computed(()=>({
     ...this.board(),
     seats:this.board().seats.map(seat=>{
@@ -41,6 +61,14 @@ export class Gameplay {
   };
   action=computed(()=>this.game().actions.find(a=>Object.hasOwn(this.labels,a))??'');
   targets=computed(()=>this.action()?this.game().targets:[]);
+  eligible=computed(()=>this.table().seats.filter(p=>p.alive && this.targets().includes(p.id)));
+  turnKey=computed(()=>this.game().actions.length
+    ? [this.board().id,this.board().round,this.board().phase,...this.game().actions].join('/') : '');
+  decision=linkedSignal({source:this.turnKey,computation:key=>!!key});
+  portrait(id:string){
+    if(id===this.viewer())this.showRoles.update(shown=>!shown);
+    else this.open(id);
+  }
   hasReport=computed(()=>this.game().peek.length>0 || Object.keys(this.game().investigations).length>0);
   waiting=computed(()=>{
     const b=this.board();
@@ -65,10 +93,17 @@ export class Gameplay {
     this.s.reveal.set(false);this.profile.set('');this.report.set(false);this.result.set(false);
   }
   @HostListener('document:visibilitychange')
-  conceal(){if(document.hidden && !this.result())this.close()}
+  conceal(){
+    if(!document.hidden)return;
+    this.showRoles.set(false);
+    this.decision.set(false);
+    if(!this.result())this.close();
+  }
   select(id:string){
-    if(!this.s.busy() && this.targets().includes(id) && this.table().seats.some(p=>p.id===id&&p.alive))
+    if(!this.s.busy() && this.eligible().some(p=>p.id===id)){
       this.target.set(id);
+      this.decision.set(true);
+    }
   }
   async confirmTarget(){
     const action=this.action(),target=this.target();

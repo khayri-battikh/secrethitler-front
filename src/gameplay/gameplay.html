@@ -5,16 +5,28 @@
   <span>Table · {{s.room()?.code}}</span>
   @if(b.election){<span aria-live="polite">Last election · {{b.election.ja}} Ja / {{b.election.nein}} Nein</span>}
   <button (click)="open(viewer())">Private briefing</button>
+  <button [attr.aria-pressed]="showRoles()" (click)="portrait(viewer())">{{showRoles()?'Show names':'Show my role'}}</button>
+  @if(g.actions.length && !decision()){<button class="resume" (click)="decision.set(true)">Your turn</button>}
   @if(hasReport()){<button (click)="report.set(true)">Private reports</button>}
 </div>
 <sh-game-table [board]="table()" [live]="s.connection()==='Live'" [viewer]="viewer()" [host]="s.room()?.hostId"
   [profiles]="true" [pending]="busy" [targets]="targets()" [selected]="target()"
-  (profile)="open($event)" (choose)="select($event)">
-  <div class="decision" [attr.aria-busy]="busy">
+  [roles]="roles()" (profile)="portrait($event)" (choose)="select($event)">
+  <div class="decision">
     @if(b.election && b.election.passed!==undefined){<div class="tally" aria-live="polite">Last government {{b.election.passed?'approved':'rejected'}}</div>}
     @if(b.outcome){
       <button (click)="result.set(true)">View result</button>
-    }@else if(action()){
+    }@else if(g.actions.length){
+      <button (click)="decision.set(true)">Your turn</button>
+    }@else{<p aria-live="polite">{{waiting()}}</p>}
+  </div>
+</sh-game-table>
+@if(decision() && g.actions.length && !result() && !profile() && !s.reveal() && !report()){
+  <sh-overlay (dismiss)="decision.set(false)">
+  <div class="turn" [attr.aria-busy]="busy">
+    <small id="dialog-title">Your turn</small>
+    @if(s.error()){<p role="alert">{{s.error()}}</p><button [disabled]="busy" (click)="s.retry()">Retry</button>}
+    @if(action()){
       <h2>{{labels[action()]}}</h2>
       @if(target();as id){
         <div class="row"><sh-avatar [name]="s.name(id)" [avatar]="focused()?.avatar"/>
@@ -24,7 +36,17 @@
           </button>
           <button [disabled]="busy" (click)="target.set('')">Cancel</button>
         </div>
-      }@else{<p>Select a highlighted portrait or choose a seat below.</p>}
+      }@else{
+        <p>Choose a portrait to review your selection.</p>
+        <div class="choices">
+          @for(p of eligible();track p.id){
+            <button [disabled]="busy" (click)="select(p.id)">
+              <sh-avatar [name]="p.name" [avatar]="p.avatar"/>
+              <span>{{p.name}}{{p.isAi?' · AI':''}}</span>
+            </button>
+          }
+        </div>
+      }
     }@else if(g.actions.includes('vote')){
       <h2>Elect {{s.name(b.president)}} and {{s.name(b.candidate)}}?</h2>
       <div class="row">
@@ -50,11 +72,10 @@
       <button [disabled]="busy" (click)="s.move('respond',{yes:false})">Reject veto</button>
     }@else if(g.actions.includes('peek')){
       <button [disabled]="busy" (click)="peek()">Peek at next policies</button>
-    }@else{
-      <p aria-live="polite">{{waiting()}}</p>
     }
   </div>
-</sh-game-table>
+  </sh-overlay>
+}
 @if(result() || profile() || s.reveal() || report()){
   <sh-overlay (dismiss)="close()">
     @if(result()){

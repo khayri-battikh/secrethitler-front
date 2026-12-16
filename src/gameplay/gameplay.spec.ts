@@ -45,16 +45,52 @@ it('keeps projected knowledge out of public profiles and closes the briefing',()
   const {root,click,seat}=setup([]);
   seat(2);
   expect(root.querySelector('dialog')!.textContent).not.toContain('Hitler');
-  click('Close');seat(0);
+  click('Close');click('Private briefing');
   expect(root.querySelector('dialog')!.textContent).toContain('Hitler');
   expect(root.querySelector('dialog p')!.textContent).toContain('Player c');
   click('Close');expect(root.textContent).not.toContain('Hitler');
 });
 
+it('toggles role seals and restores portraits without inferring an incomplete team',()=>{
+  const {root,seat,s,f}=setup([]);
+  const names=()=>Array.from(root.querySelectorAll('sh-seat .name'),p=>p.textContent);
+  seat(0);
+  expect(names()).toEqual(['Fascist','Liberal','Hitler','Liberal','Liberal']);
+  expect(root.querySelectorAll('sh-role-seal')).toHaveLength(5);
+  seat(0);
+  expect(names()[0]).toBe('Player a');
+  expect(root.querySelector('sh-role-seal')).toBeNull();
+  s.game.update(g=>({...g!,knowledge:{},investigations:{b:'Fascist'}}));f.detectChanges();
+  seat(0);
+  expect(names()).toEqual(['Fascist','Player b','Player c','Player d','Player e']);
+  for(const role of ['Liberal','Hitler']){
+    s.game.update(g=>({...g!,role}));f.detectChanges();
+    expect(root.querySelectorAll('sh-role-seal')).toHaveLength(1);
+    expect(names()[0]).toBe(role);
+  }
+});
+
+it('opens a decision once per turn and allows reopening after dismissal',()=>{
+  const {root,s,f,click}=setup(['vote'],'Voting');
+  expect(root.querySelector('dialog .ballot')).toBeTruthy();
+  click('Close');
+  s.game.update(g=>({...g!,board:{...g!.board,version:2}}));f.detectChanges();
+  expect(root.querySelector('dialog')).toBeNull();
+  click('Your turn');
+  expect(root.querySelector('dialog .ballot')).toBeTruthy();
+  s.game.update(g=>({...g!,actions:[]}));f.detectChanges();
+  expect(root.querySelector('dialog')).toBeNull();
+});
+
 for(const action of ['nominate','investigate','appoint','execute']){
   it('requires an eligible seat and explicit confirmation for '+action,()=>{
-    const {root,s,seat,click}=setup([action]);
+    const {root,s,seat,click,f}=setup([action]);
     const move=vi.spyOn(s,'move').mockResolvedValue();
+    expect(root.querySelectorAll('dialog .choices button')).toHaveLength(1);
+    root.querySelector<HTMLElement>('dialog .choices sh-avatar')!.click();
+    f.detectChanges();
+    expect(move).not.toHaveBeenCalled();
+    click('Cancel');click('Close');
     seat(2);expect(root.textContent).not.toContain('Confirm');click('Close');
     seat(1);expect(move).not.toHaveBeenCalled();click('Confirm');
     expect(move).toHaveBeenCalledWith(action,{target:'b'});

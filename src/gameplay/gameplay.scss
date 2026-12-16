@@ -6,6 +6,15 @@
   box-shadow:t.$shadow;border:4px double #9a773c;border-radius:t.$radius;
   padding:clamp(.65rem,1.8vw,1.35rem);text-align:center;overflow-wrap:anywhere;box-sizing:border-box}
 .decision{width:min(100%,44rem);flex-basis:100%}
+.turn>small{display:block;letter-spacing:.14em;text-transform:uppercase;margin-bottom:.6rem;font-weight:700}
+.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;--size:clamp(44px,13vw,60px)}
+.choices button{display:grid;justify-items:center;align-content:start;gap:7px;padding:10px 3px;margin:0;
+  font-size:.85rem;overflow-wrap:anywhere;white-space:normal}
+.choices span{max-width:100%;min-width:0}
+.resume{background:t.$gold;color:t.$ink}
+.turn .row{gap:6px;--size:54px}
+.turn sh-policy{flex:0 1 29%;min-width:0}
+:host .policy{max-width:100%}
 h2,h3{font:700 clamp(1.35rem,3vw,2rem)/1.2 t.$title;margin:0 0 .65rem}
 p{margin:.5rem 0}
 button{@include t.control;margin:3px}

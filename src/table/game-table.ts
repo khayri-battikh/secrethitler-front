@@ -16,6 +16,7 @@ import {PlayerSeat} from './player-seat';
           [class.nominated]="office(p.seat.id)==='Nominee'"
           [class.elected]="office(p.seat.id)==='Chancellor'" [style.left.%]="p.x" [style.top.%]="p.y" [player]="p.seat"
           [profiles]="profiles()" [pending]="pending()" (profile)="profile.emit($event)"
+          [roleName]="roles().get(p.seat.id) ?? ''"
           [current]="viewer()===p.seat.id" [host]="host()===p.seat.id"
           [office]="office(p.seat.id)" [eligible]="targets().includes(p.seat.id)"
           [selected]="selected()===p.seat.id" (choose)="choose.emit($event)"/>
@@ -50,6 +51,7 @@ export class GameTableComponent {
   selected=input('');
   choose=output<string>();
   profiles=input(false);
+  roles=input<ReadonlyMap<string,string>>(new Map());
   pending=input(false);
   profile=output<string>();
   positions=computed(()=>positionSeats(this.board().seats,this.viewer()));

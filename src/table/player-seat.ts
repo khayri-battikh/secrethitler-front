@@ -1,6 +1,7 @@
 import {Component,input,output,computed,signal} from '@angular/core';
 import {NgTemplateOutlet} from '@angular/common';
 import type {Seat} from './layout';
+import {RoleSeal} from './role-seal';
 
 @Component({
   selector:'sh-seat',
@@ -8,7 +9,8 @@ import type {Seat} from './layout';
   template:`
     <ng-template #portrait>
       <span class="frame">
-        @if(player().portrait && failed()!==player().portrait){
+        @if(roleName()){<sh-role-seal [role]="roleName()"/>}
+        @else if(player().portrait && failed()!==player().portrait){
           <img [src]="player().portrait" crossorigin="use-credentials" (error)="failed.set(player().portrait)" alt="">
         }
         @else {<span>{{initials()}}</span>}
@@ -21,23 +23,24 @@ import type {Seat} from './layout';
         }
         @if(!player().alive){<b>Out</b>}
       </span>
-      <span class="name">{{player().name}}</span>
+      <span class="name">{{roleName() || player().name}}</span>
       <span class="badge">{{badges()}}</span>
     </ng-template>
     @if((eligible() && player().alive) || profiles()){
       <button [class.target]="eligible() && player().alive" [disabled]="pending() && !current()"
-        [attr.aria-label]="(current()?'Private briefing':eligible()?'Select':'Public profile')+' · '+label()"
+        [attr.aria-label]="(current()?(roleName()?'Hide roles':'Show role'):eligible()?'Select':'Public profile')+' · '+label()"
         [attr.title]="label()" [attr.aria-pressed]="eligible()?selected():null"
         (click)="activate()"><ng-container *ngTemplateOutlet="portrait"/></button>
     } @else {
       <div role="img" [attr.aria-label]="label()" [attr.title]="label()"><ng-container *ngTemplateOutlet="portrait"/></div>
     }
   `,
-  imports:[NgTemplateOutlet]
+  imports:[NgTemplateOutlet,RoleSeal]
 })
 export class PlayerSeat {
   player=input.required<Seat>();
   current=input(false);
+  roleName=input('');
   host=input(false);
   office=input('');
   eligible=input(false);
@@ -53,6 +56,6 @@ export class PlayerSeat {
   }
   initials=computed(()=>this.player().name.trim().split(/\s+/).slice(0,2).map(n=>Array.from(n)[0]).join('').toUpperCase());
   badges=computed(()=>[this.current()?'You':'',this.host()?'Host':'',this.office()].filter(Boolean).join(' · '));
-  label=computed(()=>[this.player().name,this.badges(),!this.player().alive?'Eliminated':'',
+  label=computed(()=>[this.roleName()||this.player().name,this.badges(),!this.player().alive?'Eliminated':'',
     this.player().isAi?'AI player':this.player().connected===false?'Disconnected':this.player().connected?'Connected':''].filter(Boolean).join(', '));
 }

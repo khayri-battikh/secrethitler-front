@@ -62,6 +62,14 @@ async function play(api,browser){
   for(const page of players)await page.locator('sh-seat .ai').waitFor();
   await others[0].reload();
   await others[0].locator('sh-seat .ai').waitFor();
+  for(const page of players){
+    if(await page.locator('dialog').count())continue;
+    await page.locator('sh-seat button[aria-label^="Show role"]').click();
+    await page.locator('sh-role-seal').first().waitFor();
+    await page.locator('sh-seat button[aria-label^="Hide roles"]').click();
+    await page.locator('sh-role-seal').first().waitFor({state:'detached'});
+    break;
+  }
   console.log('Lobby, removal, readiness, AI badge and rejoin passed');
   stage='gameplay';
   const deadline=Date.now()+240000;
@@ -75,19 +83,16 @@ async function play(api,browser){
       // Drive only visible human controls. Retry a conflicted vote from the refreshed view.
       await page.evaluate(()=>{
         if(document.querySelector('dialog .win'))return;
-        const close=document.querySelector('dialog button');
+        const close=document.querySelector('dialog:not(:has(.turn)) button');
         if(close){close.click();return}
-        const panel=document.querySelector('sh-game-table .actions');
-        if(!panel || panel.querySelector('[aria-busy="true"]'))return;
-        const select=panel.querySelector('select');
-        if(select && !select.value){
-          select.selectedIndex=1;
-          select.dispatchEvent(new Event('change'));
-          return;
-        }
+        const panel=document.querySelector('dialog .turn');
+        if(!panel || panel.matches('[aria-busy="true"]'))return;
+        const dialog=panel.closest('dialog');
+        if(dialog.scrollWidth>dialog.clientWidth+1 || dialog.scrollHeight>dialog.clientHeight+1)
+          throw Error('Turn does not fit the mobile viewport');
         const controls=[...panel.querySelectorAll('button:enabled')];
         const action=controls.find(b=>/^(Confirm|Ja$|Peek at|Reject veto)/.test(b.textContent.trim()));
-        (action??panel.querySelector('button.policy:enabled'))?.click();
+        (action??panel.querySelector('.choices button:enabled,button.policy:enabled'))?.click();
       });
     }
     await pause(180);
