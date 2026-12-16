@@ -81,7 +81,7 @@
       }
     }@else if(focused();as p){
       <sh-avatar [name]="p.name" [avatar]="p.avatar"/>
-      <h2 id="dialog-title">{{p.name}}</h2>
+      <h2 id="dialog-title">{{p.name}}{{p.isAi?' · AI':''}}</h2>
       <p>{{p.alive?'Alive':'Eliminated'}} {{p.connected===undefined?'':p.connected?'· Connected':'· Disconnected'}}</p>
     }
   </sh-overlay>

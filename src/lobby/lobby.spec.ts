@@ -1,7 +1,7 @@
 import {TestBed} from '@angular/core/testing';
 import {provideHttpClient} from '@angular/common/http';
 import {HttpTestingController,provideHttpClientTesting} from '@angular/common/http/testing';
-import {it,expect,beforeEach} from 'vitest';
+import {it,expect,beforeEach,vi} from 'vitest';
 import {Avatar,gallery,randomPortrait,validName} from './avatar';
 import {Entry} from './entry';
 import {Lobby} from './lobby';
@@ -89,6 +89,36 @@ it('reflects roster updates, capacity and server-authorized host controls',()=>{
   expect(start()).toBeNull();
   expect(f.nativeElement.textContent).not.toContain('Spectate');
 });
+it('offers Alex only to an authorized waiting host and manages AI without host transfer',()=>{
+  const s=TestBed.inject(Store);
+  const send=vi.spyOn(s,'lobby').mockResolvedValue();
+  s.me.set(me);
+  const f=TestBed.createComponent(Lobby);
+  const root:HTMLElement=f.nativeElement;
+  const show=(state:Room)=>{s.room.set(state);f.detectChanges();return root.querySelector<HTMLButtonElement>('.alex button')};
+  expect(show(room)).toBeNull();
+  expect(show({...room,status:1,canAddAlex:true})).toBeNull();
+  const eligible={...room,canAddAlex:true};
+  s.me.set({id:'b',nickname:'Guest'});
+  expect(show(eligible)).toBeNull();
+  s.me.set(me);
+  show(eligible)!.click();
+  expect(send).toHaveBeenCalledWith('add-alex');
+  const alex={id:'b',nickname:'Alex',ready:true};
+  expect(show({...room,canAddAlex:false,members:[...room.members,alex]})).toBeNull();
+  expect(root.textContent).toContain('Make host');
+  expect(root.querySelector('.member:last-of-type .person em')).toBeNull();
+  const added={...room,canAddAlex:false,members:[...room.members,{...alex,isAi:true}]};
+  expect(show(added)).toBeNull();
+  expect(root.textContent).not.toContain('Make host');
+  expect(root.querySelectorAll('.member')[1].textContent).toMatch(/Alex.*AI.*Ready/s);
+  root.querySelector<HTMLButtonElement>('details button')!.click();
+  expect(send).toHaveBeenLastCalledWith('remove',{target:'b'});
+  s.me.set({id:'b',nickname:'Guest'});
+  show(added);
+  expect(root.querySelector('details')).toBeNull();
+});
+
 it('refreshes roster and avatar on reconnect without accepting an older version',async()=>{
   const s=TestBed.inject(Store);
   const http=TestBed.inject(HttpTestingController);

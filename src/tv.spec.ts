@@ -13,6 +13,21 @@ function setup(){
 }
 afterEach(()=>{sessionStorage.clear();vi.restoreAllMocks()});
 
+it('shows only the public AI badge on the TV table, independent of seat names',()=>{
+  const {http}=setup();
+  const f=TestBed.createComponent(Tv);
+  f.componentInstance.board.set({id:'g',version:1,round:1,phase:'Nomination',president:'0',candidate:null,
+    government:null,election:null,liberal:0,fascist:0,failures:0,outcome:null,reason:null,
+    seats:['Alex','Bot','Lee','Jo','Mae'].map((name,i)=>({id:String(i),name,alive:true,isAi:i===1,
+      role:'SECRET_ROLE',hand:['PRIVATE_CARD']}))});
+  f.detectChanges();
+  const root:HTMLElement=f.nativeElement;
+  expect(root.querySelectorAll('sh-seat .ai')).toHaveLength(1);
+  expect(root.querySelector('[aria-label*="Bot, AI player"]')).toBeTruthy();
+  expect(root.innerHTML).not.toMatch(/SECRET_ROLE|PRIVATE_CARD|Disconnected/);
+  http.expectOne('/config.json').flush({api:'https://test.example'});
+});
+
 it('blocks display key and guest submissions before valid HTTPS configuration',async()=>{
   const {tv,http}=setup();
   const store=TestBed.inject(Store);

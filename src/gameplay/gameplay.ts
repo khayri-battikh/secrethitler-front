@@ -21,7 +21,8 @@ export class Gameplay {
       const avatar=member?.avatar;
       const portrait=gallery.find(p=>p.id===avatar)?.src ??
         (avatar && /^[a-f0-9]{32}$/.test(avatar)?this.s.thumbnail(avatar):undefined);
-      return {...seat,avatar,portrait,connected:member?.connected};
+      const isAi=seat.isAi??member?.isAi??false;
+      return {...seat,isAi,avatar,portrait,connected:isAi?undefined:member?.connected??undefined};
     })
   }));
   version=computed(()=>this.board().id+'/'+this.board().version);

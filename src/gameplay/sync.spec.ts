@@ -33,7 +33,7 @@ it('ignores stale notices and fetches a full private view on new versions and re
     }
     const query=http.expectOne('https://test.example'+path+'/game');
     expect(query.request.withCredentials).toBe(true);
-    query.flush({board:{id:'game',version},hand:[],actions:[],targets:[]});
+    query.flush({board:{id:'game',version,seats:[{id:'alex',isAi:true}]},hand:[],actions:[],targets:[]});
     await Promise.resolve();
     expect(s.board()?.version).toBe(version);
   }
@@ -45,8 +45,22 @@ it('ignores stale notices and fetches a full private view on new versions and re
     http.verify();
     calls.get('Changed')!('game',4);
     await snapshot(4);
+    calls.get('Changed')!('game',5);
+    calls.get('Changed')!('game',6);
+    await Promise.resolve();
+    const reads=http.match('https://test.example'+path);
+    expect(reads.length).toBe(2);
+    reads.forEach(r=>r.flush(room));
+    await Promise.resolve();
+    const views=http.match('https://test.example'+path+'/game');
+    views[1].flush({board:{id:'game',version:6,seats:[{id:'alex',isAi:true}]}});
+    views[0].flush({board:{id:'game',version:5,seats:[]}});
+    await Promise.resolve();
+    expect(s.board()?.version).toBe(6);
+    expect(s.board()?.seats[0].isAi).toBe(true);
     reconnecting();expect(s.connection()).toBe('Reconnecting');
     reconnected();await snapshot(9,true);
+    expect(s.board()?.seats[0].isAi).toBe(true);
     expect(invoke).toHaveBeenCalledTimes(2);
     expect(invoke).toHaveBeenCalledWith('Subscribe',code);
     http.verify();

@@ -25,6 +25,22 @@ function setup(actions:string[],phase='Nomination'){
   return {s,f,root,click,seat};
 }
 
+it('marks a server seat without leaking its role or showing disconnected presence',()=>{
+  const {s,f,root,seat}=setup([]);
+  s.room.set({id:'room',hostId:'a',status:1,version:5,gameId:'g',code:'ASSEMBLY22',canStart:false,
+    members:[{id:'c',nickname:'Player c',isAi:true,connected:false,ready:true},
+      {id:'b',nickname:'Player b',connected:false,ready:true}]});
+  f.detectChanges();
+  const players=root.querySelectorAll('sh-seat');
+  expect(players[2].querySelector('.ai')?.textContent).toBe('AI');
+  expect(players[2].querySelector('i')).toBeNull();
+  expect(players[1].querySelector('i.off')).toBeTruthy();
+  seat(2);
+  const profile=root.querySelector('dialog')!.textContent;
+  expect(profile).toContain('Player c · AI');
+  expect(profile).not.toMatch(/Disconnected|Hitler/);
+});
+
 it('keeps projected knowledge out of public profiles and closes the briefing',()=>{
   const {root,click,seat}=setup([]);
   seat(2);

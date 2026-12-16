@@ -27,7 +27,7 @@ import {PlayerSeat} from './player-seat';
         <label>Select player
           <select [disabled]="pending()" [value]="selected()" (change)="choose.emit(select.value)" #select>
             <option disabled value="">Choose a seat</option>
-            @for(p of options();track p.id){<option [value]="p.id" [selected]="selected()===p.id">{{p.name}}</option>}
+            @for(p of options();track p.id){<option [value]="p.id" [selected]="selected()===p.id">{{p.name}}{{p.isAi?' · AI':''}}</option>}
           </select>
         </label>
       }

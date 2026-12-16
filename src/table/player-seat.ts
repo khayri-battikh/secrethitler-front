@@ -12,7 +12,9 @@ import type {Seat} from './layout';
           <img [src]="player().portrait" crossorigin="use-credentials" (error)="failed.set(player().portrait)" alt="">
         }
         @else {<span>{{initials()}}</span>}
-        @if(player().connected!==undefined){
+        @if(player().isAi){
+          <span class="ai">AI</span>
+        } @else if(player().connected!==undefined){
           <i [class.off]="!player().connected" [attr.title]="player().connected?'Connected':'Disconnected'">
             {{player().connected?'':'−'}}
           </i>
@@ -52,5 +54,5 @@ export class PlayerSeat {
   initials=computed(()=>this.player().name.trim().split(/\s+/).slice(0,2).map(n=>Array.from(n)[0]).join('').toUpperCase());
   badges=computed(()=>[this.current()?'You':'',this.host()?'Host':'',this.office()].filter(Boolean).join(' · '));
   label=computed(()=>[this.player().name,this.badges(),!this.player().alive?'Eliminated':'',
-    this.player().connected===false?'Disconnected':this.player().connected?'Connected':''].filter(Boolean).join(', '));
+    this.player().isAi?'AI player':this.player().connected===false?'Disconnected':this.player().connected?'Connected':''].filter(Boolean).join(', '));
 }

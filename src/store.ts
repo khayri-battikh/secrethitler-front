@@ -4,11 +4,12 @@ import { HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signal
 import { firstValueFrom } from 'rxjs';
 
 export interface Guest { id:string; nickname:string; avatar?:string|null }
-export interface Room { presenceVersion?:number; status:number; canStart:boolean; id:string; version:number; hostId:string; code:string; gameId:string|null; members:(Guest & {ready:boolean;connected?:boolean})[] }
+export interface Member extends Guest { ready:boolean; connected?:boolean|null; isAi?:boolean }
+export interface Room { presenceVersion?:number; status:number; canStart:boolean; canAddAlex?:boolean; id:string; version:number; hostId:string; code:string; gameId:string|null; members:Member[] }
 export interface Board {
   id:string; version:number; round:number; phase:string; president:string; candidate:string|null;
   government:{chancellorId:string}|null; election:{ja:number;nein:number;passed?:boolean}|null;
-  liberal:number; fascist:number; failures:number; seats:{id:string;name:string;alive:boolean}[];
+  liberal:number; fascist:number; failures:number; seats:{id:string;name:string;alive:boolean;isAi?:boolean}[];
   outcome:string|null; reason:string|null
 }
 export interface PrivateView {
